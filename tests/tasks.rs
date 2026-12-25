@@ -1,5 +1,5 @@
 use app::http::handlers::{home, sessions};
-use app::models::{RepeatFrom, RepeatUnit, Task, User};
+use app::models::{RepeatFrom, RepeatUnit, Task, TaskKind, User};
 use laravel::model::create;
 use laravel::testing::prelude::*;
 
@@ -104,7 +104,7 @@ async fn invalid_tasks_are_rejected(app: Application) -> laravel::Result<()> {
             ("count", "0"),
         ])
         .await
-        .assert_invalid(&["title", "due_date", "link", "repeat_every", "repeat_from", "count"]);
+        .assert_invalid(&["title", "due_date", "link", "repeat_every", "count"]);
 
     app.assert_database_count("tasks", 0).await;
 
@@ -285,6 +285,105 @@ async fn the_count_cannot_drop_below_the_current_occurrence(app: Application) ->
         ])
         .await
         .assert_invalid(&["count"]);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn users_can_add_a_countdown(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+
+    app.post("/tasks")
+        .acting_as(&user)
+        .form([("kind", "countdown"), ("title", "Holiday"), ("due_date", "2027-07-01")])
+        .await
+        .assert_redirect_to_route(home::show, ());
+
+    let task = Task::query().first_or_fail().await?;
+
+    assert_eq!(task.kind, TaskKind::Countdown);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn countdowns_need_a_due_date_that_has_not_passed(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+
+    for due_date in ["", "2020-01-01"] {
+        app.post("/tasks")
+            .acting_as(&user)
+            .form([("kind", "countdown"), ("title", "Holiday"), ("due_date", due_date)])
+            .await
+            .assert_invalid(&["due_date"]);
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn repeating_tasks_need_to_know_where_to_repeat_from(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+
+    app.post("/tasks")
+        .acting_as(&user)
+        .form([("title", "Stretch"), ("repeat_every", "1"), ("repeat_unit", "days")])
+        .await
+        .assert_invalid(&["repeat_from"]);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_countdown_can_repeat_from_a_base_date(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+
+    app.travel_to("2026-12-26T12:00:00Z".parse::<laravel::time::Timestamp>()?);
+
+    app.post("/tasks")
+        .acting_as(&user)
+        .form([
+            ("kind", "countdown"),
+            ("title", "Birthday"),
+            ("due_date", "2027-03-27"),
+            ("base_date", "1977-03-27"),
+            ("repeat_every", "1"),
+            ("repeat_unit", "years"),
+            ("count", ""),
+        ])
+        .await
+        .assert_redirect_to_route(home::show, ());
+
+    let task = Task::query().first_or_fail().await?;
+
+    assert_eq!(task.base_date, Some("1977-03-27".parse()?));
+    assert_eq!(task.repeat_unit, Some(RepeatUnit::Years));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_base_date_needs_a_repeating_countdown_due_after_it(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+
+    for (kind, repeat_unit, base_date) in [
+        ("task", "years", "1977-03-27"),
+        ("countdown", "", "1977-03-27"),
+        ("countdown", "years", "2099-03-28"),
+    ] {
+        app.post("/tasks")
+            .acting_as(&user)
+            .form([
+                ("kind", kind),
+                ("title", "Birthday"),
+                ("due_date", "2099-03-27"),
+                ("base_date", base_date),
+                ("repeat_every", "1"),
+                ("repeat_unit", repeat_unit),
+            ])
+            .await
+            .assert_invalid(&["base_date"]);
+    }
 
     Ok(())
 }

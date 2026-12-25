@@ -11,8 +11,12 @@ use crate::models::User;
 pub struct Task {
     pub id: u64,
     pub user_id: u64,
+    #[default]
+    pub kind: TaskKind,
     pub title: String,
     pub due_date: Option<Date>,
+    /// Where a repeating countdown started, such as the date of birth for a birthday.
+    pub base_date: Option<Date>,
     pub link: Option<String>,
     pub description: Option<String>,
     pub repeat_every: Option<i32>,
@@ -87,15 +91,32 @@ impl Task {
         .await
     }
 
+    /// Close the countdowns whose date has passed, creating the next occurrence of those that repeat.
+    pub async fn advance_countdowns() -> laravel::Result<usize> {
+        let passed = Task::query()
+            .filter(Task::kind.eq(TaskKind::Countdown) & Task::completed_at.is_null() & Task::due_date.lt(today()))
+            .get()
+            .await?;
+        let closed = passed.len();
+
+        for countdown in passed {
+            let mut next = countdown.complete().await?;
+
+            while let Some(missed) = next.filter(|next| next.due_date.is_some_and(|date| date < today())) {
+                next = missed.complete().await?;
+            }
+        }
+
+        Ok(closed)
+    }
+
     fn next_due_date(&self) -> laravel::Result<Option<Date>> {
         let (Some(every), Some(unit)) = (self.repeat_every, self.repeat_unit) else {
             return Ok(None);
         };
 
-        let start = match self.repeat_from {
-            Some(RepeatFrom::DueDate) => self.due_date.unwrap_or_else(today),
-            _ => today(),
-        };
+        let from_due_date = self.kind == TaskKind::Countdown || self.repeat_from == Some(RepeatFrom::DueDate);
+        let start = self.due_date.filter(|_| from_due_date).unwrap_or_else(today);
 
         let interval = match unit {
             RepeatUnit::Days => Span::new().try_days(every)?,
@@ -105,6 +126,24 @@ impl Task {
         };
 
         Ok(Some(start.checked_add(interval)?))
+    }
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, Enum)]
+#[serde(rename_all = "snake_case")]
+pub enum TaskKind {
+    #[default]
+    Task,
+    /// Counts the days until its due date and can't be completed.
+    Countdown,
+}
+
+impl TaskKind {
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Task => "Task",
+            Self::Countdown => "Countdown",
+        }
     }
 }
 
@@ -130,6 +169,14 @@ pub struct TaskPolicy;
 #[policy]
 impl TaskPolicy {
     pub fn update(user: &User, task: &Task) -> Access {
+        Self::owns(user, task)
+    }
+
+    pub fn complete(user: &User, task: &Task) -> Access {
+        if task.kind == TaskKind::Countdown {
+            return Access::deny_as_not_found();
+        }
+
         Self::owns(user, task)
     }
 

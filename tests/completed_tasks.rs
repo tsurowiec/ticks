@@ -1,5 +1,5 @@
 use app::http::handlers::{home, sessions};
-use app::models::{RepeatFrom, RepeatUnit, Task, User};
+use app::models::{RepeatFrom, RepeatUnit, Task, TaskKind, User};
 use laravel::model::create;
 use laravel::testing::prelude::*;
 use laravel::time::civil::date;
@@ -187,6 +187,26 @@ async fn a_task_stays_completed_while_the_next_one_is(app: Application) -> larav
 
     assert!(Task::find_or_fail(task.id).await?.completed_at.is_some());
     app.assert_database_count("tasks", 3).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn countdowns_cannot_be_completed(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let task = create!(Task::factory() {
+        user: &user,
+        kind: TaskKind::Countdown,
+        due_date: date(2027, 7, 1),
+    })
+    .await?;
+
+    app.post(format!("/tasks/{}/completion", task.id))
+        .acting_as(&user)
+        .await
+        .assert_not_found();
+
+    assert!(Task::find_or_fail(task.id).await?.completed_at.is_none());
 
     Ok(())
 }

@@ -2,7 +2,7 @@ import { Head, Link } from '@inertiajs/react';
 import { useState } from 'react';
 
 import AppLayout from '../layouts/AppLayout';
-import { completedToday, formatDate, groupTasks, type TaskTab } from '../taskGroups';
+import { completedToday, daysUntil, formatDate, groupTasks, intervalsSinceBase, type TaskTab } from '../taskGroups';
 import type { Task } from '../types/task';
 
 const actionClasses =
@@ -21,6 +21,12 @@ const tabs: { id: TaskTab; label: string; icon: string; empty: string }[] = [
         label: 'Someday',
         icon: 'M7 18a4 4 0 0 1-.5-8A6 6 0 0 1 18 9.5a4.3 4.3 0 0 1-.5 8.5H7Z',
         empty: 'No tasks without a due date.',
+    },
+    {
+        id: 'countdowns',
+        label: 'Countdowns',
+        icon: 'M5 21V4h14l-3 4.5 3 4.5H5',
+        empty: 'No countdowns.',
     },
 ];
 
@@ -47,7 +53,7 @@ export default function Home({ tasks, recentlyCompleted }: { tasks: Task[]; rece
             <div
                 role="group"
                 aria-label="Show tasks due"
-                className="mb-6 flex rounded-lg bg-[#1b1b18]/5 p-1 dark:bg-white/10"
+                className="mb-6 grid grid-cols-2 rounded-lg bg-[#1b1b18]/5 p-1 min-[480px]:flex dark:bg-white/10"
             >
                 {tabs.map(({ id, label, icon }) => (
                     <button
@@ -114,15 +120,19 @@ function TaskItem({ task, isOverdue }: { task: Task; isOverdue: boolean }) {
                     : 'border-[#e3e3e0] dark:border-[#3E3E3A]'
             }`}
         >
-            <Link
-                href={`/tasks/${task.id}/completion`}
-                method="post"
-                as="button"
-                aria-label={`Complete ${task.title}`}
-                className={`-my-2 shrink-0 ${actionClasses}`}
-            >
-                <span className="size-6 rounded-full border-2 border-current" />
-            </Link>
+            {task.kind === 'countdown' && task.due_date ? (
+                <DaysLeft date={task.due_date} />
+            ) : (
+                <Link
+                    href={`/tasks/${task.id}/completion`}
+                    method="post"
+                    as="button"
+                    aria-label={`Complete ${task.title}`}
+                    className={`-my-2 shrink-0 ${actionClasses}`}
+                >
+                    <span className="size-6 rounded-full border-2 border-current" />
+                </Link>
+            )}
 
             <TaskDetails task={task} showsDueDate={isOverdue} />
 
@@ -142,6 +152,21 @@ function TaskItem({ task, isOverdue }: { task: Task; isOverdue: boolean }) {
                 </Link>
             </div>
         </li>
+    );
+}
+
+function DaysLeft({ date }: { date: string }) {
+    const days = daysUntil(date);
+
+    if (days === 0) {
+        return <p className="w-11 shrink-0 text-center text-xs leading-6 font-semibold">Today</p>;
+    }
+
+    return (
+        <p className="min-w-11 shrink-0 text-center">
+            <span className="block text-xl leading-6 font-semibold tabular-nums">{days}</span>{' '}
+            <span className="block text-xs text-[#706f6c] dark:text-[#A1A09A]">{days === 1 ? 'day' : 'days'}</span>
+        </p>
     );
 }
 
@@ -167,10 +192,18 @@ function TaskDetails({ task, showsDueDate }: { task: Task; showsDueDate: boolean
     const details = [showsDueDate && task.due_date && `Due ${formatDate(task.due_date)}`, repeatSummary(task)].filter(
         Boolean,
     );
+    const intervals = intervalsSinceBase(task);
 
     return (
         <div className="flex min-w-0 flex-1 flex-col gap-1 wrap-anywhere">
-            <h3 className="font-medium">{task.title}</h3>
+            <h3 className="font-medium">
+                {task.title}
+                {intervals !== null && (
+                    <span className="ml-2 inline-block rounded-full bg-[#1b1b18]/10 px-2 text-sm leading-6 tabular-nums dark:bg-white/15">
+                        {intervals}
+                    </span>
+                )}
+            </h3>
 
             {details.length > 0 && <p className="text-sm text-[#706f6c] dark:text-[#A1A09A]">{details.join(' · ')}</p>}
 
@@ -207,12 +240,16 @@ function Icon({ path, className }: { path: string; className: string }) {
     );
 }
 
-function repeatSummary({ repeat_every: every, repeat_unit: unit, occurrence, count }: Task) {
+function repeatSummary({ kind, repeat_every: every, repeat_unit: unit, occurrence, count }: Task) {
     if (!every || !unit) {
         return null;
     }
 
     const interval = every === 1 ? `Every ${unit.slice(0, -1)}` : `Every ${every} ${unit}`;
+
+    if (kind === 'countdown' && count === null) {
+        return interval;
+    }
 
     return `${interval} · ${occurrence}/${count ?? '∞'}`;
 }

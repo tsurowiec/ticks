@@ -5,7 +5,7 @@ use crate::http::handlers::home;
 use crate::models::{Task, TaskPolicy, User};
 
 pub async fn store(user: Authenticated<User>, task: Task) -> laravel::Result<Redirect> {
-    user.authorize(TaskPolicy::update, &task).await?;
+    user.authorize(TaskPolicy::complete, &task).await?;
 
     let toast = match task.complete().await? {
         Some(Task {
@@ -25,7 +25,7 @@ pub async fn store(user: Authenticated<User>, task: Task) -> laravel::Result<Red
 }
 
 pub async fn destroy(user: Authenticated<User>, task: Task) -> laravel::Result<Redirect> {
-    user.authorize(TaskPolicy::update, &task).await?;
+    user.authorize(TaskPolicy::complete, &task).await?;
 
     let toast = if task.completed_at.is_none() {
         "Task is already open."

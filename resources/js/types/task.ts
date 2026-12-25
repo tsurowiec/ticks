@@ -1,7 +1,9 @@
 export interface Task {
     id: number;
+    kind: 'task' | 'countdown';
     title: string;
     due_date: string | null;
+    base_date: string | null;
     link: string | null;
     description: string | null;
     repeat_every: number | null;

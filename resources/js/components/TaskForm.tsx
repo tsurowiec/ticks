@@ -5,9 +5,17 @@ import type { Task } from '../types/task';
 import Field from './Field';
 import Select from './Select';
 
+const kinds: { value: Task['kind']; label: string }[] = [
+    { value: 'task', label: 'Task' },
+    { value: 'countdown', label: 'Countdown' },
+];
+
 export default function TaskForm({ task }: { task?: Task }) {
+    const [kind, setKind] = useState<Task['kind']>(task?.kind ?? 'task');
+    const [dueDate, setDueDate] = useState(task?.due_date ?? '');
     const [repeatUnit, setRepeatUnit] = useState<string>(task?.repeat_unit ?? '');
     const [repeatFrom, setRepeatFrom] = useState<string>(task?.repeat_from ?? 'due_date');
+    const isCountdown = kind === 'countdown';
 
     return (
         <Form
@@ -17,6 +25,26 @@ export default function TaskForm({ task }: { task?: Task }) {
         >
             {({ errors, processing }) => (
                 <>
+                    <fieldset className="flex rounded-lg bg-[#1b1b18]/5 p-1 dark:bg-white/10">
+                        <legend className="sr-only">Type</legend>
+                        {kinds.map(({ value, label }) => (
+                            <label
+                                key={value}
+                                className="flex min-h-11 flex-1 cursor-pointer items-center justify-center rounded-md text-sm font-medium text-[#706f6c] has-checked:bg-white has-checked:text-[#1b1b18] has-checked:shadow-sm has-focus-visible:outline-2 dark:text-[#A1A09A] dark:has-checked:bg-[#3E3E3A] dark:has-checked:text-[#EDEDEC]"
+                            >
+                                <input
+                                    type="radio"
+                                    name="kind"
+                                    value={value}
+                                    checked={kind === value}
+                                    onChange={() => setKind(value)}
+                                    className="sr-only"
+                                />
+                                {label}
+                            </label>
+                        ))}
+                    </fieldset>
+
                     <Field name="title" label="Title" error={errors.title}>
                         {(control) => (
                             <input
@@ -35,8 +63,10 @@ export default function TaskForm({ task }: { task?: Task }) {
                             <input
                                 {...control}
                                 type="date"
-                                defaultValue={task?.due_date ?? ''}
-                                required={repeatUnit !== '' && repeatFrom === 'due_date'}
+                                value={dueDate}
+                                onChange={(event) => setDueDate(event.target.value)}
+                                min={isCountdown ? localToday() : undefined}
+                                required={isCountdown || (repeatUnit !== '' && repeatFrom === 'due_date')}
                             />
                         )}
                     </Field>
@@ -95,18 +125,35 @@ export default function TaskForm({ task }: { task?: Task }) {
 
                     {repeatUnit && (
                         <>
-                            <Field name="repeat_from" label="Next due date" error={errors.repeat_from}>
-                                {(control) => (
-                                    <Select
-                                        {...control}
-                                        value={repeatFrom}
-                                        onChange={(event) => setRepeatFrom(event.target.value)}
-                                    >
-                                        <option value="due_date">From due date</option>
-                                        <option value="completed_date">From completed date</option>
-                                    </Select>
-                                )}
-                            </Field>
+                            {isCountdown ? (
+                                <Field
+                                    name="base_date"
+                                    label="Base date (optional, e.g. date of birth)"
+                                    error={errors.base_date}
+                                >
+                                    {(control) => (
+                                        <input
+                                            {...control}
+                                            type="date"
+                                            defaultValue={task?.base_date ?? ''}
+                                            max={dueDate || undefined}
+                                        />
+                                    )}
+                                </Field>
+                            ) : (
+                                <Field name="repeat_from" label="Next due date" error={errors.repeat_from}>
+                                    {(control) => (
+                                        <Select
+                                            {...control}
+                                            value={repeatFrom}
+                                            onChange={(event) => setRepeatFrom(event.target.value)}
+                                        >
+                                            <option value="due_date">From due date</option>
+                                            <option value="completed_date">From completed date</option>
+                                        </Select>
+                                    )}
+                                </Field>
+                            )}
 
                             <Field name="count" label="Count" error={errors.count}>
                                 {(control) => (
@@ -128,10 +175,18 @@ export default function TaskForm({ task }: { task?: Task }) {
                         disabled={processing}
                         className="min-h-11 rounded-sm bg-[#1b1b18] px-5 py-2 text-sm font-medium text-white hover:bg-black disabled:opacity-50 dark:bg-[#eeeeec] dark:text-[#1C1C1A] dark:hover:bg-white"
                     >
-                        {processing ? 'Saving...' : task ? 'Save task' : 'Add task'}
+                        {processing ? 'Saving...' : `${task ? 'Save' : 'Add'} ${kind}`}
                     </button>
                 </>
             )}
         </Form>
     );
+}
+
+function localToday() {
+    const now = new Date();
+
+    return [now.getFullYear(), now.getMonth() + 1, now.getDate()]
+        .map((part) => String(part).padStart(2, '0'))
+        .join('-');
 }
