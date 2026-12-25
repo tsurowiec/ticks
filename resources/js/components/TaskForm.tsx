@@ -1,7 +1,8 @@
 import { Form } from '@inertiajs/react';
 import { useState } from 'react';
 
-import type { Task } from '../types/task';
+import { localToday } from '../localToday';
+import type { Task, TaskDraft } from '../types/task';
 import Field from './Field';
 import Select from './Select';
 
@@ -10,11 +11,12 @@ const kinds: { value: Task['kind']; label: string }[] = [
     { value: 'countdown', label: 'Countdown' },
 ];
 
-export default function TaskForm({ task }: { task?: Task }) {
-    const [kind, setKind] = useState<Task['kind']>(task?.kind ?? 'task');
-    const [dueDate, setDueDate] = useState(task?.due_date ?? '');
-    const [repeatUnit, setRepeatUnit] = useState<string>(task?.repeat_unit ?? '');
-    const [repeatFrom, setRepeatFrom] = useState<string>(task?.repeat_from ?? 'due_date');
+export default function TaskForm({ task, draft }: { task?: Task; draft?: TaskDraft }) {
+    const initial = task ?? draft;
+    const [kind, setKind] = useState<Task['kind']>(initial?.kind ?? 'task');
+    const [dueDate, setDueDate] = useState(initial?.due_date ?? '');
+    const [repeatUnit, setRepeatUnit] = useState<string>(initial?.repeat_unit ?? '');
+    const [repeatFrom, setRepeatFrom] = useState<string>(initial?.repeat_from ?? 'due_date');
     const isCountdown = kind === 'countdown';
 
     return (
@@ -50,7 +52,7 @@ export default function TaskForm({ task }: { task?: Task }) {
                             <input
                                 {...control}
                                 type="text"
-                                defaultValue={task?.title}
+                                defaultValue={initial?.title}
                                 maxLength={255}
                                 required
                                 autoFocus={!task}
@@ -76,7 +78,7 @@ export default function TaskForm({ task }: { task?: Task }) {
                             <input
                                 {...control}
                                 type="url"
-                                defaultValue={task?.link ?? ''}
+                                defaultValue={initial?.link ?? ''}
                                 maxLength={2048}
                                 placeholder="https://example.com"
                             />
@@ -85,7 +87,12 @@ export default function TaskForm({ task }: { task?: Task }) {
 
                     <Field name="description" label="Description" error={errors.description}>
                         {(control) => (
-                            <textarea {...control} defaultValue={task?.description ?? ''} rows={4} maxLength={10000} />
+                            <textarea
+                                {...control}
+                                defaultValue={initial?.description ?? ''}
+                                rows={4}
+                                maxLength={10000}
+                            />
                         )}
                     </Field>
 
@@ -115,7 +122,7 @@ export default function TaskForm({ task }: { task?: Task }) {
                                         inputMode="numeric"
                                         min={1}
                                         max={999}
-                                        defaultValue={task?.repeat_every ?? 1}
+                                        defaultValue={initial?.repeat_every ?? 1}
                                         required
                                     />
                                 )}
@@ -135,7 +142,7 @@ export default function TaskForm({ task }: { task?: Task }) {
                                         <input
                                             {...control}
                                             type="date"
-                                            defaultValue={task?.base_date ?? ''}
+                                            defaultValue={initial?.base_date ?? ''}
                                             max={dueDate || undefined}
                                         />
                                     )}
@@ -162,7 +169,7 @@ export default function TaskForm({ task }: { task?: Task }) {
                                         type="number"
                                         inputMode="numeric"
                                         min={task?.repeat_unit ? task.occurrence : 1}
-                                        defaultValue={task?.count ?? ''}
+                                        defaultValue={initial?.count ?? ''}
                                         placeholder="Forever"
                                     />
                                 )}
@@ -181,12 +188,4 @@ export default function TaskForm({ task }: { task?: Task }) {
             )}
         </Form>
     );
-}
-
-function localToday() {
-    const now = new Date();
-
-    return [now.getFullYear(), now.getMonth() + 1, now.getDate()]
-        .map((part) => String(part).padStart(2, '0'))
-        .join('-');
 }

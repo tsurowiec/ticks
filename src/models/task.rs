@@ -1,3 +1,4 @@
+use laravel::ai::Schema;
 use laravel::auth::{Access, policy};
 use laravel::db;
 use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model, update};
@@ -129,7 +130,7 @@ impl Task {
     }
 }
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, Enum)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, Enum, Schema)]
 #[serde(rename_all = "snake_case")]
 pub enum TaskKind {
     #[default]
@@ -147,7 +148,7 @@ impl TaskKind {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum, Schema)]
 #[serde(rename_all = "snake_case")]
 pub enum RepeatUnit {
     Days,
@@ -157,7 +158,7 @@ pub enum RepeatUnit {
 }
 
 /// The date the next due date is calculated from.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum, Schema)]
 #[serde(rename_all = "snake_case")]
 pub enum RepeatFrom {
     DueDate,

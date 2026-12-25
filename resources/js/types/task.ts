@@ -14,3 +14,18 @@ export interface Task {
     occurrence: number;
     completed_at: string | null;
 }
+
+/** Values suggested by magic add, before the task is saved. */
+export type TaskDraft = Pick<
+    Task,
+    | 'kind'
+    | 'title'
+    | 'due_date'
+    | 'base_date'
+    | 'link'
+    | 'description'
+    | 'repeat_every'
+    | 'repeat_unit'
+    | 'repeat_from'
+    | 'count'
+>;

@@ -1,7 +1,7 @@
 use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::prelude::*;
 
-use crate::http::handlers::{completed_tasks, home, sessions, tasks};
+use crate::http::handlers::{completed_tasks, home, sessions, task_drafts, tasks};
 
 pub fn routes(route: &mut Router) {
     route.middleware(RedirectIfAuthenticated).group(|route| {
@@ -11,6 +11,8 @@ pub fn routes(route: &mut Router) {
 
     route.middleware(Authenticate).group(|route| {
         route.get("/", home::show);
+        route.get("/task-drafts/create", task_drafts::create);
+        route.post("/task-drafts", task_drafts::store);
         route.get("/tasks/create", tasks::create);
         route.post("/tasks", tasks::store);
         route.get("/tasks/{task}/edit", tasks::edit);

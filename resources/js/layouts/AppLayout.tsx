@@ -26,6 +26,14 @@ export default function AppLayout({ children }: { children?: ReactNode }) {
 
                     <div className="flex shrink-0 items-center gap-1">
                         <Link
+                            href="/task-drafts/create"
+                            aria-label="Magic add"
+                            className="flex size-11 cursor-pointer items-center justify-center rounded-full hover:bg-[#1b1b18]/5 dark:hover:bg-white/5"
+                        >
+                            <SparklesIcon />
+                        </Link>
+
+                        <Link
                             href="/tasks/create"
                             aria-label="Add task"
                             className="flex size-11 cursor-pointer items-center justify-center rounded-full hover:bg-[#1b1b18]/5 dark:hover:bg-white/5"
@@ -108,6 +116,23 @@ function Logo() {
                 strokeLinecap="round"
                 strokeLinejoin="round"
             />
+        </svg>
+    );
+}
+
+function SparklesIcon() {
+    return (
+        <svg
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+            className="size-6"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinejoin="round"
+            strokeLinecap="round"
+        >
+            <path d="M10 5l1.9 5.1L17 12l-5.1 1.9L10 19l-1.9-5.1L3 12l5.1-1.9zM19 3v4M17 5h4M19 17v4M17 19h4" />
         </svg>
     );
 }
