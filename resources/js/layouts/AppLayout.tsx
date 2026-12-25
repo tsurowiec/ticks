@@ -13,8 +13,7 @@ const menuItemClasses =
     'flex min-h-11 w-full cursor-pointer items-center px-4 text-left text-sm hover:bg-[#1b1b18]/5 dark:hover:bg-white/5';
 
 export default function AppLayout({ children }: { children?: ReactNode }) {
-    const { props, flash } = usePage<SharedProps>();
-    const { name, auth } = props;
+    const { name, auth } = usePage<SharedProps>().props;
 
     return (
         <div className="min-h-dvh bg-[#FDFDFC] text-[#1b1b18] dark:bg-[#0a0a0a] dark:text-[#EDEDEC]">
@@ -39,14 +38,7 @@ export default function AppLayout({ children }: { children?: ReactNode }) {
                 </div>
             </header>
 
-            <main className="mx-auto max-w-[574px] p-4">
-                {typeof flash.toast === 'string' && (
-                    <p role="status" className="mb-4 rounded-sm bg-[#1b1b18]/5 px-4 py-3 text-sm dark:bg-white/10">
-                        {flash.toast}
-                    </p>
-                )}
-                {children}
-            </main>
+            <main className="mx-auto max-w-[574px] p-4">{children}</main>
         </div>
     );
 }

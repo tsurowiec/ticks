@@ -1,8 +1,16 @@
 import '../css/app.css';
 import { createInertiaApp, router } from '@inertiajs/react';
 
+import Toast from './components/Toast';
+
 void createInertiaApp({
     serverHead: true,
+    withApp: (app) => (
+        <>
+            {app}
+            <Toast />
+        </>
+    ),
     progress: {
         color: '#F53003',
     },

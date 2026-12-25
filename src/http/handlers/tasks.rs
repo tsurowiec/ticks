@@ -1,15 +1,15 @@
 use laravel::inertia::{self, Page, props};
-use laravel::model::create;
+use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::time::civil::Date;
-use laravel::validation::Sometimes;
+use laravel::validation::invalid;
 
 use crate::http::handlers::home;
-use crate::models::{RepeatFrom, RepeatUnit, Task, User};
+use crate::models::{RepeatFrom, RepeatUnit, Task, TaskPolicy, User};
 
 #[laravel::input(fills = Task)]
 #[validate(authenticated)]
-pub struct NewTask {
+pub struct TaskForm {
     #[validate(required, max_length(255))]
     title: String,
     #[validate(required_if(repeat_from, RepeatFrom::DueDate))]
@@ -18,7 +18,7 @@ pub struct NewTask {
     link: Option<String>,
     #[validate(max_length(10000))]
     description: Option<String>,
-    #[validate(required_with(repeat_unit), min_value(1))]
+    #[validate(required_with(repeat_unit), between(1, 999))]
     repeat_every: Option<i32>,
     #[validate(required_with(repeat_every))]
     repeat_unit: Option<RepeatUnit>,
@@ -31,7 +31,7 @@ pub struct NewTask {
         prohibited_unless(repeat_unit, [RepeatUnit::Days, RepeatUnit::Weeks, RepeatUnit::Months, RepeatUnit::Years]),
         min_value(1)
     )]
-    count: Sometimes<i32>,
+    count: Option<i32>,
 }
 
 pub async fn create() -> Page {
@@ -40,11 +40,45 @@ pub async fn create() -> Page {
 
 pub async fn store(
     Authenticated(user): Authenticated<User>,
-    Valid(input): Valid<NewTask>,
+    Valid(form): Valid<TaskForm>,
 ) -> laravel::Result<Redirect> {
-    create!(Task { user: &user, ..input }).await?;
+    create!(Task { user: &user, ..form }).await?;
 
     inertia::flash("toast", "Task added.")?;
+
+    Ok(redirect!(home::show))
+}
+
+pub async fn edit(user: Authenticated<User>, task: Task) -> laravel::Result<Page> {
+    user.authorize(TaskPolicy::update, &task).await?;
+
+    Ok(inertia::render("tasks/Edit", props! { task }))
+}
+
+pub async fn update(user: Authenticated<User>, mut task: Task, request: Request) -> laravel::Result<Redirect> {
+    user.authorize(TaskPolicy::update, &task).await?;
+
+    let form: TaskForm = request.validate().await?;
+
+    let occurrence = if form.repeat_unit.is_some() { task.occurrence } else { 1 };
+
+    if form.count.is_some_and(|count| count < occurrence) {
+        invalid!(count => format!("This is already number {occurrence}, so the count can't be lower."));
+    }
+
+    update!(task { occurrence, ..form }).await?;
+
+    inertia::flash("toast", "Task updated.")?;
+
+    Ok(redirect!(home::show))
+}
+
+pub async fn destroy(user: Authenticated<User>, task: Task) -> laravel::Result<Redirect> {
+    user.authorize(TaskPolicy::delete, &task).await?;
+
+    task.delete().await?;
+
+    inertia::flash("toast", "Task deleted.")?;
 
     Ok(redirect!(home::show))
 }

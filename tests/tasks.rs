@@ -1,5 +1,6 @@
 use app::http::handlers::{home, sessions};
 use app::models::{RepeatFrom, RepeatUnit, Task, User};
+use laravel::model::create;
 use laravel::testing::prelude::*;
 
 #[laravel::test]
@@ -59,7 +60,7 @@ async fn users_can_add_a_repeating_task(app: Application) -> laravel::Result<()>
     assert_eq!(task.repeat_every, Some(2));
     assert_eq!(task.repeat_unit, Some(RepeatUnit::Weeks));
     assert_eq!(task.repeat_from, Some(RepeatFrom::CompletedDate));
-    assert_eq!(task.count, 3);
+    assert_eq!(task.count, Some(3));
 
     Ok(())
 }
@@ -84,7 +85,7 @@ async fn only_a_title_is_needed(app: Application) -> laravel::Result<()> {
 
     assert_eq!(task.due_date, None);
     assert_eq!(task.repeat_unit, None);
-    assert_eq!(task.count, 1);
+    assert_eq!(task.count, None);
 
     Ok(())
 }
@@ -138,6 +139,152 @@ async fn repeating_from_the_due_date_needs_a_due_date(app: Application) -> larav
         ])
         .await
         .assert_invalid(&["due_date"]);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn users_can_open_their_task_for_editing(app: Application) -> laravel::Result<()> {
+    let task = Task::factory().create().await?;
+    let user = User::find_or_fail(task.user_id).await?;
+
+    app.get(format!("/tasks/{}/edit", task.id))
+        .acting_as(&user)
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("tasks/Edit")
+        .equals("task.title", task.title.as_str());
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn users_can_stop_a_task_from_repeating(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let task = create!(Task::factory() {
+        user: &user,
+        repeat_every: 2,
+        repeat_unit: RepeatUnit::Weeks,
+        repeat_from: RepeatFrom::CompletedDate,
+        count: 3,
+    })
+    .await?;
+
+    app.put(format!("/tasks/{}", task.id))
+        .acting_as(&user)
+        .form([("title", "Renamed"), ("repeat_unit", "")])
+        .await
+        .assert_redirect_to_route(home::show, ());
+
+    let task = Task::find_or_fail(task.id).await?;
+
+    assert_eq!(task.title, "Renamed");
+    assert_eq!(task.repeat_every, None);
+    assert_eq!(task.repeat_unit, None);
+    assert_eq!(task.repeat_from, None);
+    assert_eq!(task.count, None);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn edits_are_validated(app: Application) -> laravel::Result<()> {
+    let task = Task::factory().create().await?;
+    let user = User::find_or_fail(task.user_id).await?;
+
+    app.put(format!("/tasks/{}", task.id))
+        .acting_as(&user)
+        .form([("title", "")])
+        .await
+        .assert_invalid(&["title"]);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn users_can_delete_their_task(app: Application) -> laravel::Result<()> {
+    let task = Task::factory().create().await?;
+    let user = User::find_or_fail(task.user_id).await?;
+
+    app.delete(format!("/tasks/{}", task.id))
+        .acting_as(&user)
+        .await
+        .assert_redirect_to_route(home::show, ());
+
+    app.assert_model_missing(&task).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn users_cannot_touch_someone_elses_task(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let task = Task::factory().create().await?;
+
+    app.get(format!("/tasks/{}/edit", task.id))
+        .acting_as(&user)
+        .await
+        .assert_not_found();
+
+    app.put(format!("/tasks/{}", task.id))
+        .acting_as(&user)
+        .form([("title", "Mine now")])
+        .await
+        .assert_not_found();
+
+    app.delete(format!("/tasks/{}", task.id))
+        .acting_as(&user)
+        .await
+        .assert_not_found();
+
+    assert_eq!(Task::find_or_fail(task.id).await?.title, task.title);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn guests_cannot_change_tasks(app: Application) -> laravel::Result<()> {
+    let task = Task::factory().create().await?;
+
+    app.put(format!("/tasks/{}", task.id))
+        .form([("title", "Hello")])
+        .await
+        .assert_redirect_to_route(sessions::create, ());
+
+    app.delete(format!("/tasks/{}", task.id))
+        .await
+        .assert_redirect_to_route(sessions::create, ());
+
+    app.assert_model_exists(&task).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_count_cannot_drop_below_the_current_occurrence(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let task = create!(Task::factory() {
+        user: &user,
+        repeat_every: 1,
+        repeat_unit: RepeatUnit::Days,
+        repeat_from: RepeatFrom::CompletedDate,
+        count: 4,
+        occurrence: 3,
+    })
+    .await?;
+
+    app.put(format!("/tasks/{}", task.id))
+        .acting_as(&user)
+        .form([
+            ("title", "Stretch"),
+            ("repeat_every", "1"),
+            ("repeat_unit", "days"),
+            ("repeat_from", "completed_date"),
+            ("count", "2"),
+        ])
+        .await
+        .assert_invalid(&["count"]);
 
     Ok(())
 }
