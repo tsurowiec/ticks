@@ -23,6 +23,21 @@ async fn the_home_page_renders(app: Application) -> laravel::Result<()> {
 }
 
 #[laravel::test]
+async fn page_titles_include_the_app_name(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let name = &laravel::config().app.name;
+
+    app.get("/").acting_as(&user).await.assert_head().title(name);
+    app.get("/tasks/create")
+        .acting_as(&user)
+        .await
+        .assert_head()
+        .title(&format!("New task · {name}"));
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn guests_are_sent_to_the_login_page(app: Application) {
     app.get("/").await.assert_redirect_to_route(sessions::create, ());
 }

@@ -1,4 +1,5 @@
 use laravel::foundation::ApplicationBuilder;
+use laravel::head::{Head, Icon, ImageType};
 use laravel::{Application, inertia, model};
 
 use crate::http::middleware::{HandleInertiaRequests, example_middleware};
@@ -13,6 +14,14 @@ pub fn configure() -> ApplicationBuilder {
         .with_schema(laravel::db::schema!("database/schema"))
         .with_auth(|auth, _| {
             auth.session::<model::Users<User>>();
+        })
+        .with_head(|head, _| {
+            head.defaults(
+                Head::new()
+                    .icon(Icon::new("/favicon.ico").sizes("48x48"))
+                    .icon(Icon::new("/favicon.svg").mime(ImageType::Svg))
+                    .apple_touch_icon(Icon::new("/apple-touch-icon.png").sizes("180x180")),
+            );
         })
         .with_routing(|routing, _| {
             routing

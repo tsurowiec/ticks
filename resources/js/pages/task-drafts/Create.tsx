@@ -1,4 +1,4 @@
-import { Form, Head } from '@inertiajs/react';
+import { Form } from '@inertiajs/react';
 
 import Field from '../../components/Field';
 import AppLayout from '../../layouts/AppLayout';
@@ -7,8 +7,6 @@ import { localToday } from '../../localToday';
 export default function Create() {
     return (
         <AppLayout>
-            <Head title="Magic add" />
-
             <h1 className="mb-6 text-lg font-medium">Magic add</h1>
 
             <Form

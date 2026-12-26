@@ -17,18 +17,18 @@ export default function AppLayout({ children }: { children?: ReactNode }) {
 
     return (
         <div className="min-h-dvh bg-[#FDFDFC] text-[#1b1b18] dark:bg-[#0a0a0a] dark:text-[#EDEDEC]">
-            <header className="sticky top-0 z-10 border-b border-[#e3e3e0] bg-white dark:border-[#3E3E3A] dark:bg-[#161615]">
-                <div className="mx-auto flex h-14 max-w-[574px] items-center justify-between gap-4 px-4">
+            <header className="sticky top-0 z-10 mx-auto max-w-[574px] border-b border-violet-400 min-[574px]:rounded-b-lg bg-violet-300 dark:border-[#3E3E3A] dark:bg-[#161615]">
+                <div className="flex h-14 items-center justify-between gap-4 px-4">
                     <Link href="/" className="flex min-h-11 min-w-0 items-center gap-2">
                         <Logo />
                         <span className="truncate font-semibold">{name}</span>
                     </Link>
 
-                    <div className="flex shrink-0 items-center gap-1">
+                    <div className="flex shrink-0 items-center gap-2">
                         <Link
                             href="/task-drafts/create"
                             aria-label="Magic add"
-                            className="flex size-11 cursor-pointer items-center justify-center rounded-full hover:bg-[#1b1b18]/5 dark:hover:bg-white/5"
+                            className="flex size-11 cursor-pointer items-center justify-center rounded-full bg-white/50 hover:bg-white/80 dark:bg-white/10 dark:hover:bg-white/20"
                         >
                             <SparklesIcon />
                         </Link>
@@ -36,7 +36,7 @@ export default function AppLayout({ children }: { children?: ReactNode }) {
                         <Link
                             href="/tasks/create"
                             aria-label="Add task"
-                            className="flex size-11 cursor-pointer items-center justify-center rounded-full hover:bg-[#1b1b18]/5 dark:hover:bg-white/5"
+                            className="flex size-11 cursor-pointer items-center justify-center rounded-full bg-white/50 hover:bg-white/80 dark:bg-white/10 dark:hover:bg-white/20"
                         >
                             <PlusIcon />
                         </Link>
@@ -106,8 +106,8 @@ function initials(name: string) {
 
 function Logo() {
     return (
-        <svg viewBox="0 0 32 32" aria-hidden="true" className="size-8 shrink-0">
-            <rect width="32" height="32" rx="8" fill="#F53003" />
+        <svg viewBox="0 0 32 32" aria-hidden="true" className="size-11 shrink-0">
+            <circle cx="16" cy="16" r="16" className="fill-violet-800" />
             <path
                 d="m9 16.5 5 5 9-11"
                 fill="none"

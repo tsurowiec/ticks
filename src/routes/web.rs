@@ -1,21 +1,30 @@
 use laravel::auth::{Authenticate, RedirectIfAuthenticated};
+use laravel::head::Head;
 use laravel::prelude::*;
 
 use crate::http::handlers::{completed_tasks, home, sessions, task_drafts, tasks};
 
 pub fn routes(route: &mut Router) {
     route.middleware(RedirectIfAuthenticated).group(|route| {
-        route.get("/login", sessions::create);
+        route
+            .get("/login", sessions::create)
+            .with_head(Head::new().title("Log in"));
         route.post("/login", sessions::store);
     });
 
     route.middleware(Authenticate).group(|route| {
         route.get("/", home::show);
-        route.get("/task-drafts/create", task_drafts::create);
+        route
+            .get("/task-drafts/create", task_drafts::create)
+            .with_head(Head::new().title("Magic add"));
         route.post("/task-drafts", task_drafts::store);
-        route.get("/tasks/create", tasks::create);
+        route
+            .get("/tasks/create", tasks::create)
+            .with_head(Head::new().title("New task"));
         route.post("/tasks", tasks::store);
-        route.get("/tasks/{task}/edit", tasks::edit);
+        route
+            .get("/tasks/{task}/edit", tasks::edit)
+            .with_head(Head::new().title("Edit task"));
         route.put("/tasks/{task}", tasks::update);
         route.delete("/tasks/{task}", tasks::destroy);
         route.post("/tasks/{task}/completion", completed_tasks::store);

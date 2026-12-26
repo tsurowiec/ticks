@@ -1,4 +1,4 @@
-import { Head, Link } from '@inertiajs/react';
+import { Link } from '@inertiajs/react';
 import { useId, useState, type PointerEvent } from 'react';
 
 import AppLayout from '../layouts/AppLayout';
@@ -49,14 +49,12 @@ export default function Home({ tasks, recentlyCompleted }: { tasks: Task[]; rece
 
     return (
         <AppLayout>
-            <Head title="Tasks" />
-
             <h1 className="sr-only">Tasks</h1>
 
             <div
                 role="group"
                 aria-label="Show tasks due"
-                className="mb-6 flex rounded-lg bg-[#1b1b18]/5 p-1 dark:bg-white/10"
+                className="mb-6 flex rounded-lg bg-violet-100 p-1 dark:bg-white/10"
             >
                 {tabs.map(({ id, label, icon }) => (
                     <button
@@ -64,11 +62,11 @@ export default function Home({ tasks, recentlyCompleted }: { tasks: Task[]; rece
                         type="button"
                         aria-pressed={id === activeTab}
                         onClick={() => selectTab(id)}
-                        className="relative flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-1.5 min-[480px]:flex-auto sm:gap-2 rounded-md text-sm font-medium text-[#706f6c] aria-pressed:bg-white aria-pressed:text-[#1b1b18] aria-pressed:shadow-sm dark:text-[#A1A09A] dark:aria-pressed:bg-[#3E3E3A] dark:aria-pressed:text-[#EDEDEC]"
+                        className="relative flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-1.5 min-[480px]:flex-auto sm:gap-2 rounded-md text-sm font-medium text-violet-950/70 aria-pressed:bg-white aria-pressed:text-violet-800 aria-pressed:shadow-sm dark:text-[#A1A09A] dark:aria-pressed:bg-[#3E3E3A] dark:aria-pressed:text-[#EDEDEC]"
                     >
                         <Icon path={icon} className="size-5 shrink-0 min-[480px]:size-4" />
                         <span className="sr-only min-[480px]:not-sr-only">{label}</span>
-                        <span className="min-w-5 rounded-full bg-[#1b1b18]/10 px-1.5 text-xs leading-5 tabular-nums dark:bg-white/15">
+                        <span className="min-w-5 rounded-full bg-violet-200 px-1.5 text-xs leading-5 tabular-nums dark:bg-white/15">
                             {groupsByTab[id].reduce((count, group) => count + group.tasks.length, 0)}
                         </span>
                     </button>
