@@ -20,7 +20,8 @@ pub fn configure() -> ApplicationBuilder {
                 Head::new()
                     .icon(Icon::new("/favicon.ico").sizes("48x48"))
                     .icon(Icon::new("/favicon.svg").mime(ImageType::Svg))
-                    .apple_touch_icon(Icon::new("/apple-touch-icon.png").sizes("180x180")),
+                    .apple_touch_icon(Icon::new("/apple-touch-icon.png").sizes("180x180"))
+                    .manifest("/site.webmanifest"),
             );
         })
         .with_routing(|routing, _| {

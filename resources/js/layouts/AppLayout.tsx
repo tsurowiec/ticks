@@ -1,5 +1,7 @@
 import { Link, usePage } from '@inertiajs/react';
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
+
+import { syncPush, unsubscribeBrowser } from '../push';
 
 interface SharedProps {
     [key: string]: unknown;
@@ -10,10 +12,15 @@ interface SharedProps {
 }
 
 const menuItemClasses =
-    'flex min-h-11 w-full cursor-pointer items-center px-4 text-left text-sm hover:bg-[#1b1b18]/5 dark:hover:bg-white/5';
+    'flex min-h-11 w-full cursor-pointer items-center gap-3 px-4 text-left text-sm hover:bg-[#1b1b18]/5 dark:hover:bg-white/5';
 
 export default function AppLayout({ children }: { children?: ReactNode }) {
     const { name, auth } = usePage<SharedProps>().props;
+    const email = auth.user.email;
+
+    useEffect(() => {
+        syncPush(email).catch(console.error);
+    }, [email]);
 
     return (
         <div className="min-h-dvh bg-[#FDFDFC] text-[#1b1b18] dark:bg-[#0a0a0a] dark:text-[#EDEDEC]">
@@ -81,15 +88,23 @@ function UserMenu({ user }: { user: SharedProps['auth']['user'] }) {
                     <p className="truncate text-[#706f6c] dark:text-[#A1A09A]">{user.email}</p>
                 </div>
 
-                <button
-                    type="button"
-                    popoverTarget="user-menu"
-                    popoverTargetAction="hide"
+                <Link
+                    href="/settings"
+                    onClick={() => document.getElementById('user-menu')?.hidePopover()}
                     className={`mt-1 ${menuItemClasses}`}
                 >
-                    Profile &amp; settings
-                </button>
-                <Link href="/logout" method="post" as="button" className={menuItemClasses}>
+                    <SettingsIcon />
+                    Settings
+                </Link>
+                {/* Whoever uses this browser next shouldn't see the user's tasks... */}
+                <Link
+                    href="/logout"
+                    method="post"
+                    as="button"
+                    onClick={() => void unsubscribeBrowser().catch(console.error)}
+                    className={menuItemClasses}
+                >
+                    <LogOutIcon />
                     Log out
                 </Link>
             </div>
@@ -149,6 +164,41 @@ function PlusIcon() {
             strokeLinecap="round"
         >
             <path d="M12 5v14M5 12h14" />
+        </svg>
+    );
+}
+
+function SettingsIcon() {
+    return (
+        <svg
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+            className="size-5 shrink-0"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+        >
+            <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
+            <circle cx="12" cy="12" r="3" />
+        </svg>
+    );
+}
+
+function LogOutIcon() {
+    return (
+        <svg
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+            className="size-5 shrink-0"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+        >
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />
         </svg>
     );
 }

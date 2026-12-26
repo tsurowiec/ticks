@@ -2,7 +2,9 @@ use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::head::Head;
 use laravel::prelude::*;
 
-use crate::http::handlers::{completed_tasks, home, sessions, task_drafts, tasks};
+use crate::http::handlers::{
+    completed_tasks, home, passwords, push_subscriptions, sessions, settings, task_drafts, tasks,
+};
 
 pub fn routes(route: &mut Router) {
     route.middleware(RedirectIfAuthenticated).group(|route| {
@@ -29,6 +31,12 @@ pub fn routes(route: &mut Router) {
         route.delete("/tasks/{task}", tasks::destroy);
         route.post("/tasks/{task}/completion", completed_tasks::store);
         route.delete("/tasks/{task}/completion", completed_tasks::destroy);
+        route
+            .get("/settings", settings::show)
+            .with_head(Head::new().title("Settings"));
+        route.put("/password", passwords::update);
+        route.post("/push-subscriptions", push_subscriptions::store);
+        route.delete("/push-subscriptions", push_subscriptions::destroy);
         route.post("/logout", sessions::destroy);
     });
 

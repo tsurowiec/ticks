@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { localToday } from '../localToday';
 import type { Task, TaskDraft } from '../types/task';
 import Field from './Field';
+import SegmentedControl from './SegmentedControl';
 import Select from './Select';
 
 const kinds: { value: Task['kind']; label: string }[] = [
@@ -16,8 +17,11 @@ export default function TaskForm({ task, draft }: { task?: Task; draft?: TaskDra
     const [kind, setKind] = useState<Task['kind']>(initial?.kind ?? 'task');
     const [dueDate, setDueDate] = useState(initial?.due_date ?? '');
     const [repeatUnit, setRepeatUnit] = useState<string>(initial?.repeat_unit ?? '');
+    const [repeatEvery, setRepeatEvery] = useState(String(initial?.repeat_every ?? 1));
     const [repeatFrom, setRepeatFrom] = useState<string>(initial?.repeat_from ?? 'due_date');
     const isCountdown = kind === 'countdown';
+    const intervalLabel =
+        Number(repeatEvery) === 1 ? `Every ${repeatUnit.slice(0, -1)}` : `Every ${repeatEvery || 'x'} ${repeatUnit}`;
 
     return (
         <Form
@@ -27,25 +31,7 @@ export default function TaskForm({ task, draft }: { task?: Task; draft?: TaskDra
         >
             {({ errors, processing }) => (
                 <>
-                    <fieldset className="flex rounded-lg bg-[#1b1b18]/5 p-1 dark:bg-white/10">
-                        <legend className="sr-only">Type</legend>
-                        {kinds.map(({ value, label }) => (
-                            <label
-                                key={value}
-                                className="flex min-h-11 flex-1 cursor-pointer items-center justify-center rounded-md text-sm font-medium text-[#706f6c] has-checked:bg-white has-checked:text-[#1b1b18] has-checked:shadow-sm has-focus-visible:outline-2 dark:text-[#A1A09A] dark:has-checked:bg-[#3E3E3A] dark:has-checked:text-[#EDEDEC]"
-                            >
-                                <input
-                                    type="radio"
-                                    name="kind"
-                                    value={value}
-                                    checked={kind === value}
-                                    onChange={() => setKind(value)}
-                                    className="sr-only"
-                                />
-                                {label}
-                            </label>
-                        ))}
-                    </fieldset>
+                    <SegmentedControl name="kind" legend="Type" options={kinds} value={kind} onChange={setKind} />
 
                     <Field name="title" label="Title" error={errors.title}>
                         {(control) => (
@@ -114,7 +100,7 @@ export default function TaskForm({ task, draft }: { task?: Task; draft?: TaskDra
                         </Field>
 
                         {repeatUnit && (
-                            <Field name="repeat_every" label={`Every x ${repeatUnit}`} error={errors.repeat_every}>
+                            <Field name="repeat_every" label={intervalLabel} error={errors.repeat_every}>
                                 {(control) => (
                                     <input
                                         {...control}
@@ -122,7 +108,8 @@ export default function TaskForm({ task, draft }: { task?: Task; draft?: TaskDra
                                         inputMode="numeric"
                                         min={1}
                                         max={999}
-                                        defaultValue={initial?.repeat_every ?? 1}
+                                        value={repeatEvery}
+                                        onChange={(event) => setRepeatEvery(event.target.value)}
                                         required
                                     />
                                 )}

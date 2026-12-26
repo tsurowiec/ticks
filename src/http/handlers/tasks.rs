@@ -4,6 +4,7 @@ use laravel::prelude::*;
 use laravel::time::{Dates, civil::Date, today};
 use laravel::validation::invalid;
 
+use crate::ai::agents::EmojiPicker;
 use crate::http::handlers::home;
 use crate::models::{RepeatFrom, RepeatUnit, Task, TaskKind, TaskPolicy, User};
 
@@ -66,9 +67,10 @@ pub async fn create() -> Page {
 
 pub async fn store(
     Authenticated(user): Authenticated<User>,
-    Valid(form): Valid<TaskForm>,
+    Valid(mut form): Valid<TaskForm>,
 ) -> laravel::Result<Redirect> {
     form.check_kind()?;
+    form.title = EmojiPicker::add_to(form.title).await;
 
     let task = create!(Task { user: &user, ..form }).await?;
 
@@ -86,7 +88,7 @@ pub async fn edit(user: Authenticated<User>, task: Task) -> laravel::Result<Page
 pub async fn update(user: Authenticated<User>, mut task: Task, request: Request) -> laravel::Result<Redirect> {
     user.authorize(TaskPolicy::update, &task).await?;
 
-    let form: TaskForm = request.validate().await?;
+    let mut form: TaskForm = request.validate().await?;
     form.check_kind()?;
 
     let occurrence = if form.repeat_unit.is_some() { task.occurrence } else { 1 };
@@ -94,6 +96,8 @@ pub async fn update(user: Authenticated<User>, mut task: Task, request: Request)
     if form.count.is_some_and(|count| count < occurrence) {
         invalid!(count => format!("This is already number {occurrence}, so the count can't be lower."));
     }
+
+    form.title = EmojiPicker::add_to(form.title).await;
 
     update!(task { occurrence, ..form }).await?;
 

@@ -1,5 +1,7 @@
+use app::ai::agents::{EmojiPicker, PickedEmoji};
 use app::http::handlers::{home, sessions};
 use app::models::{RepeatFrom, RepeatUnit, Task, TaskKind, User};
+use laravel::ai::{Agent, Reply};
 use laravel::model::create;
 use laravel::testing::prelude::*;
 
@@ -383,6 +385,83 @@ async fn a_base_date_needs_a_repeating_countdown_due_after_it(app: Application) 
             ])
             .await
             .assert_invalid(&["base_date"]);
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn titles_without_an_emoji_get_one(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let fake = EmojiPicker::fake()
+        .reply_with(|_| PickedEmoji { emoji: "🥛".into() })
+        .prevent_stray_prompts();
+
+    app.post("/tasks")
+        .acting_as(&user)
+        .form([("title", "Buy milk")])
+        .await
+        .assert_redirect_to_route(home::show, ());
+
+    let task = Task::query().first_or_fail().await?;
+    assert_eq!(task.title, "🥛 Buy milk");
+
+    app.put(format!("/tasks/{}", task.id))
+        .acting_as(&user)
+        .form([("title", "2 bottles of milk")])
+        .await
+        .assert_redirect_to_route(home::show, ());
+
+    assert_eq!(Task::find_or_fail(task.id).await?.title, "🥛 2 bottles of milk");
+
+    fake.assert_prompted(|prompt| prompt.text().contains("Buy milk"));
+    fake.assert_prompted_times(2);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn titles_that_start_with_an_emoji_are_kept(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let task = create!(Task::factory() { user: &user }).await?;
+    let fake = EmojiPicker::fake().prevent_stray_prompts();
+
+    for title in ["🪴 Podlać kwiaty", "❤️ Anniversary", "🇵🇱 Trip", "1️⃣ First", "👩🏽‍💻 Work"]
+    {
+        app.put(format!("/tasks/{}", task.id))
+            .acting_as(&user)
+            .form([("title", title)])
+            .await
+            .assert_redirect_to_route(home::show, ());
+
+        assert_eq!(Task::find_or_fail(task.id).await?.title, title);
+    }
+
+    fake.assert_not_prompted();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn tasks_are_saved_without_an_emoji_when_none_can_be_picked(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let task = create!(Task::factory() { user: &user }).await?;
+    let long_title = "a".repeat(255);
+
+    for (title, replies) in [
+        ("Buy milk", vec![Reply::text("Sorry, no."), Reply::text("Still no.")]),
+        ("Buy milk", vec![Reply::output(PickedEmoji { emoji: "milk".into() })]),
+        (&long_title, vec![Reply::output(PickedEmoji { emoji: "🥛".into() })]),
+    ] {
+        let _fake = EmojiPicker::fake().script(replies).prevent_stray_prompts();
+
+        app.put(format!("/tasks/{}", task.id))
+            .acting_as(&user)
+            .form([("title", title)])
+            .await
+            .assert_redirect_to_route(home::show, ());
+
+        assert_eq!(Task::find_or_fail(task.id).await?.title, title);
     }
 
     Ok(())

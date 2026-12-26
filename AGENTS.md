@@ -1,6 +1,18 @@
-# Laravel for Rust Application
+# Ticks
 
-This is a full-stack Laravel for Rust application with an Inertia + React + TypeScript + Tailwind frontend.
+Ticks is a personal task app with one-off tasks, repeating tasks and countdowns. It is a full-stack Laravel for Rust application with an Inertia + React + TypeScript + Tailwind frontend.
+
+## Domain
+
+- A `Task` has a `kind`: `task` or `countdown`. Countdowns need a due date and can't be completed by the user; the hourly `countdowns:advance` command closes passed ones.
+- Completing a repeating task creates its next occurrence as a new row linked by `previous_task_id`. Reopening it deletes that row, unless it is already completed.
+- Tasks belong to one user. Policies deny access as not found, so other users' tasks return 404.
+- The server's day is UTC. The user's own "today" comes from the browser: the frontend groups tasks by day in `resources/js/taskGroups.ts`, and date checks on the server allow a day of difference.
+- Magic add (`task_drafts`) sends a note to the `TaskDrafter` agent and flashes the draft to the task form. It never saves a task itself.
+- Saving a task whose title doesn't start with an emoji asks the `EmojiPicker` agent for one during the request. If that fails, the title is saved unchanged. Fake `EmojiPicker` in tests that check a saved title.
+- The theme (system, light or dark) and tile size (regular or compact) are saved in the browser, not on the user. `app.html` applies them as `data-theme` and `data-tiles` before the page renders, and the `dark:` and `compact:` variants in `app.css` follow them.
+- Reminders are push notifications. `reminders:send` runs every five minutes and queues a `TaskReminder` for each `PushSubscription` (one per browser) whose local 08:00 or 20:00 has passed since its `reminded_at`. The `WebPush` channel encrypts and sends it, and `public/sw.js` shows it.
+- There is no registration page. Create users with `laravel user:create`.
 
 ## Project Layout
 
@@ -10,14 +22,18 @@ This is a full-stack Laravel for Rust application with an Inertia + React + Type
 - `src/http/middleware/` — Application middleware (including `HandleInertiaRequests`).
 - `src/models/` — Database models and factories.
 - `src/config/` — Application configuration structs.
-- `src/console/` — Console commands.
+- `src/ai/agents/` — AI agents (`TaskDrafter`, `EmojiPicker`).
+- `src/notifications/` — Notifications and the web push channel.
+- `src/console/` — Console commands and the schedule (`mod.rs`).
 - `src/events/` & `src/listeners/` — Application events and listeners.
 - `database/migrations/` — Database migrations.
 - `resources/js/pages/` — Inertia React page components.
+- `resources/js/components/` & `resources/js/layouts/` — Shared components and the app layout (navbar, logo, user menu).
 - `tests/` — Feature and direct component tests (`#[laravel::test]`).
 
 ## Commands
 
+- Run everything for development: `npm run dev` (server, queue, scheduler and Vite)
 - Run tests: `cargo test` (filter by name, e.g. `cargo test posts`)
 - Run app commands: `laravel <command>` (e.g. `laravel route:list`, `laravel list`, `laravel migrate`), or `cargo run -- <command>` if the `laravel` CLI is not installed
 - Lint Rust: `cargo clippy --all-targets`
@@ -33,6 +49,9 @@ This is a full-stack Laravel for Rust application with an Inertia + React + Type
 - Keep handlers lean and resource-oriented, using standard CRUD actions (`index`, `show`, `create`, `store`, `edit`, `update`, `destroy`). When an operation doesn't fit those verbs, create a focused sub-resource handler module rather than adding custom verb functions to an existing resource.
 - Write expressive, direct, idiomatic Rust. Favor clear domain names, short cohesive functions, and shallow structure over layers of indirection (no speculative repositories or abstract wrappers). Use comments sparingly—only for a non-obvious *why*, never to narrate what the code does.
 - Keep tests straightforward and focused on app behavior. Write HTTP feature tests (`app.get`, `app.post`, etc.) with subsystem fakes (`queue::fake`, `mail::fake`, etc.), and test jobs, listeners, and scheduled logic directly in their own test files. Verify changes with real tests rather than throwaway scripts, and do not test framework behavior itself.
+- Set page titles on the route in `src/routes/web.rs` with `.with_head(Head::new().title("..."))`, not with Inertia's `<Head>`. The server appends the app name, and a client-side title would overwrite it.
+- Violet is only for the navbar, the logo, the flash message and tabs (home page and `SegmentedControl`, used by the task form and the settings page). Page content stays neutral. Give every new color a `dark:` counterpart.
+- The logo exists in four places: `Logo` in `AppLayout.tsx`, and `favicon.svg`, `favicon.ico` and `apple-touch-icon.png` in `public/`. Change them together, and keep the Apple icon a full square because iOS rounds it.
 
 ## Skills
 

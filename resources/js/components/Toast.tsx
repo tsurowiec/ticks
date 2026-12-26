@@ -33,12 +33,12 @@ export default function Toast() {
             {toast && (
                 <p
                     key={toast.id}
-                    className="relative max-w-[542px] overflow-hidden rounded-lg bg-[#706f6c] px-4 py-3 text-sm text-white shadow-lg dark:bg-[#A1A09A] dark:text-[#1C1C1A]"
+                    className="relative max-w-[542px] overflow-hidden rounded-lg bg-violet-600 px-4 py-3 text-sm text-white shadow-lg dark:bg-violet-400 dark:text-violet-950"
                 >
                     <span
                         aria-hidden="true"
                         style={{ animationDuration: `${VISIBLE_MS}ms` }}
-                        className="absolute inset-0 origin-left animate-fill bg-[#1b1b18] motion-reduce:animate-none dark:bg-[#eeeeec]"
+                        className="absolute inset-0 origin-left animate-fill bg-violet-800 motion-reduce:animate-none dark:bg-violet-200"
                     />
                     <span className="relative">{toast.message}</span>
                 </p>

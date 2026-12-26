@@ -2,11 +2,12 @@ import { Link } from '@inertiajs/react';
 import { useId, useState, type PointerEvent } from 'react';
 
 import AppLayout from '../layouts/AppLayout';
+import { playCompleteSound, playReopenSound } from '../sounds';
 import { completedToday, daysUntil, formatDate, groupTasks, intervalsSinceBase, type TaskTab } from '../taskGroups';
 import type { Task } from '../types/task';
 
 const actionClasses =
-    'flex size-11 cursor-pointer items-center justify-center rounded-full text-[#706f6c] hover:bg-[#1b1b18]/5 dark:text-[#A1A09A] dark:hover:bg-white/5';
+    'flex size-11 compact:size-9 cursor-pointer items-center justify-center rounded-full text-[#706f6c] hover:bg-[#1b1b18]/5 dark:text-[#A1A09A] dark:hover:bg-white/5';
 
 const detailIconClasses =
     '-mx-1.25 -my-2 flex h-9 w-6 items-center justify-center rounded-full hover:text-[#1b1b18] dark:hover:text-white';
@@ -88,7 +89,7 @@ export default function Home({ tasks, recentlyCompleted }: { tasks: Task[]; rece
                                     {group.label}
                                 </h2>
                             )}
-                            <ul className="flex flex-col gap-3">
+                            <ul className="flex flex-col gap-3 compact:gap-1">
                                 {group.tasks.map((task) => (
                                     <TaskItem key={task.id} task={task} isOverdue={group.isOverdue} />
                                 ))}
@@ -101,7 +102,7 @@ export default function Home({ tasks, recentlyCompleted }: { tasks: Task[]; rece
             {completed.length > 0 && (
                 <section className="mt-6">
                     <h2 className="mb-2 text-sm font-medium text-[#706f6c] dark:text-[#A1A09A]">Completed</h2>
-                    <ul className="flex flex-col gap-3">
+                    <ul className="flex flex-col gap-3 compact:gap-1">
                         {completed.map((task) => (
                             <CompletedTaskItem key={task.id} task={task} />
                         ))}
@@ -115,15 +116,15 @@ export default function Home({ tasks, recentlyCompleted }: { tasks: Task[]; rece
 function TaskItem({ task, isOverdue }: { task: Task; isOverdue: boolean }) {
     return (
         <li
-            className={`group relative rounded-lg border bg-white dark:bg-[#161615] ${
+            className={`group relative rounded-lg border bg-white compact:border-0 dark:bg-[#161615] ${
                 isOverdue
-                    ? 'border-red-500/30 shadow-[0_0_12px] shadow-red-500/20 dark:border-red-400/30 dark:shadow-red-400/20'
+                    ? 'border-red-500/30 shadow-[0_0_12px] shadow-red-500/20 dark:border-red-400/30 dark:shadow-red-400/20 compact:text-red-600 compact:shadow-none dark:compact:text-red-400'
                     : 'border-[#e3e3e0] dark:border-[#3E3E3A]'
             }`}
         >
             {/* On touch this row scrolls sideways, so swiping left uncovers the Delete button... */}
             <div className="flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain rounded-[inherit] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                <div className="flex w-full shrink-0 snap-start items-center gap-2 px-2 py-2.5">
+                <div className="flex w-full shrink-0 snap-start items-center gap-2 px-2 py-2.5 compact:py-1.5">
                     {task.kind === 'countdown' && task.due_date ? (
                         <DaysLeft date={task.due_date} />
                     ) : (
@@ -131,6 +132,7 @@ function TaskItem({ task, isOverdue }: { task: Task; isOverdue: boolean }) {
                             href={`/tasks/${task.id}/completion`}
                             method="post"
                             as="button"
+                            onClick={playCompleteSound}
                             aria-label={`Complete ${task.title}`}
                             className={`-my-2 shrink-0 ${actionClasses}`}
                         >
@@ -170,13 +172,15 @@ function DaysLeft({ date }: { date: string }) {
     const days = daysUntil(date);
 
     if (days === 0) {
-        return <p className="w-11 shrink-0 text-center text-xs leading-6 font-semibold">Today</p>;
+        return <p className="w-11 compact:w-9 shrink-0 text-center text-xs leading-6 font-semibold">Today</p>;
     }
 
     return (
-        <p className="min-w-11 shrink-0 text-center">
-            <span className="block text-lg leading-5 font-semibold tabular-nums">{days}</span>{' '}
-            <span className="block text-xs leading-4 text-[#706f6c] dark:text-[#A1A09A]">
+        <p className="min-w-11 shrink-0 text-center compact:-my-0.5 compact:min-w-9">
+            <span className="block text-lg leading-5 compact:text-sm compact:leading-4 font-semibold tabular-nums">
+                {days}
+            </span>{' '}
+            <span className="block text-xs leading-4 compact:text-[10px] compact:leading-3 text-[#706f6c] dark:text-[#A1A09A]">
                 {days === 1 ? 'day' : 'days'}
             </span>
         </p>
@@ -185,11 +189,12 @@ function DaysLeft({ date }: { date: string }) {
 
 function CompletedTaskItem({ task }: { task: Task }) {
     return (
-        <li className="flex items-center gap-2 rounded-lg border border-[#e3e3e0] bg-white px-2 py-2.5 relative opacity-50 grayscale has-[[role=tooltip]]:z-10 has-[[role=tooltip]]:opacity-100 dark:border-[#3E3E3A] dark:bg-[#161615]">
+        <li className="flex items-center gap-2 rounded-lg border border-[#e3e3e0] bg-white px-2 py-2.5 compact:border-0 compact:py-1.5 relative opacity-50 grayscale has-[[role=tooltip]]:z-10 has-[[role=tooltip]]:opacity-100 dark:border-[#3E3E3A] dark:bg-[#161615]">
             <Link
                 href={`/tasks/${task.id}/completion`}
                 method="delete"
                 as="button"
+                onClick={playReopenSound}
                 aria-label={`Reopen ${task.title}`}
                 className={`-my-2 shrink-0 ${actionClasses}`}
             >
@@ -210,8 +215,9 @@ function TaskDetails({
     showsDueDate: boolean;
     isEditable?: boolean;
 }) {
-    const dueDate = showsDueDate && task.due_date ? [formatDate(task.due_date)] : [];
-    const details = [...dueDate, ...repeatDetails(task)];
+    const dueDate = showsDueDate && task.due_date ? formatDate(task.due_date) : null;
+    const interval = repeatInterval(task);
+    const progress = repeatProgress(task);
     const intervals = intervalsSinceBase(task);
 
     return (
@@ -235,11 +241,19 @@ function TaskDetails({
                 )}
             </h3>
 
-            {(details.length > 0 || task.link || task.description) && (
+            {(dueDate || interval || task.link || task.description) && (
                 <div className="flex min-h-5 flex-wrap items-center gap-x-2.5 text-xs text-[#706f6c] dark:text-[#A1A09A]">
-                    {details.map((detail) => (
-                        <span key={detail}>{detail}</span>
-                    ))}
+                    {dueDate && <span>{dueDate}</span>}
+
+                    {interval && (
+                        <DetailTooltip
+                            label={`Repeat of ${task.title}`}
+                            icon="M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3"
+                            text={interval}
+                        />
+                    )}
+
+                    {progress && <span className="tabular-nums">{progress}</span>}
 
                     {task.link && (
                         <a
@@ -254,18 +268,24 @@ function TaskDetails({
                         </a>
                     )}
 
-                    {task.description && <Description title={task.title} text={task.description} />}
+                    {task.description && (
+                        <DetailTooltip
+                            label={`Description of ${task.title}`}
+                            icon="M5 6h14M5 12h14M5 18h8"
+                            text={task.description}
+                        />
+                    )}
                 </div>
             )}
         </div>
     );
 }
 
-function Description({ title, text }: { title: string; text: string }) {
+function DetailTooltip({ label, icon, text }: { label: string; icon: string; text: string }) {
     const [isOpen, setIsOpen] = useState(false);
     const id = useId();
 
-    // Touch has no hover, so a tap toggles the description instead...
+    // Touch has no hover, so a tap toggles the tooltip instead...
     function hover(event: PointerEvent, open: boolean) {
         if (event.pointerType === 'mouse') {
             setIsOpen(open);
@@ -277,7 +297,7 @@ function Description({ title, text }: { title: string; text: string }) {
             <button
                 type="button"
                 tabIndex={0}
-                aria-label={`Description of ${title}`}
+                aria-label={label}
                 aria-expanded={isOpen}
                 aria-describedby={isOpen ? id : undefined}
                 onClick={() => setIsOpen(!isOpen)}
@@ -285,7 +305,7 @@ function Description({ title, text }: { title: string; text: string }) {
                 onKeyDown={(event) => event.key === 'Escape' && setIsOpen(false)}
                 className={`cursor-pointer ${detailIconClasses}`}
             >
-                <Icon className="size-3.5" path="M5 6h14M5 12h14M5 18h8" />
+                <Icon className="size-3.5" path={icon} />
             </button>
             {isOpen && (
                 <span
@@ -326,16 +346,18 @@ function Icon({ path, className }: { path: string; className: string }) {
     );
 }
 
-function repeatDetails({ kind, repeat_every: every, repeat_unit: unit, occurrence, count }: Task) {
+function repeatInterval({ repeat_every: every, repeat_unit: unit }: Task) {
     if (!every || !unit) {
-        return [];
+        return null;
     }
 
-    const interval = every === 1 ? `Every ${unit.slice(0, -1)}` : `Every ${every} ${unit}`;
+    return every === 1 ? `Every ${unit.slice(0, -1)}` : `Every ${every} ${unit}`;
+}
 
-    if (kind === 'countdown' && count === null) {
-        return [interval];
+function repeatProgress({ kind, repeat_unit: unit, occurrence, count }: Task) {
+    if (!unit || (kind === 'countdown' && count === null)) {
+        return null;
     }
 
-    return [interval, `${occurrence}/${count ?? '∞'}`];
+    return `${occurrence}/${count ?? '∞'}`;
 }
