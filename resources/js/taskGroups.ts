@@ -25,7 +25,7 @@ export function groupTasks(tasks: Task[], now = new Date()): Record<TaskTab, Tas
         }
 
         const daysAway = task.due_date ? daysUntil(task.due_date, now) : null;
-        const label = task.due_date && daysAway !== null ? groupLabel(task.due_date, daysAway) : null;
+        const label = task.due_date && daysAway !== null ? groupLabel(task.due_date, daysAway, now) : null;
         const taskTabs: TaskTab[] = task.kind === 'countdown' ? [tabFor(daysAway), 'countdowns'] : [tabFor(daysAway)];
 
         for (const tab of taskTabs) {
@@ -72,11 +72,14 @@ export function intervalsSinceBase({ base_date, due_date, repeat_every: every, r
     return Math.floor((isFullMonth ? months : months - 1) / (unit === 'years' ? every * 12 : every));
 }
 
-export function formatDate(date: string) {
-    return parseDate(date).toLocaleDateString('en-GB', {
+/** The year is left out when it is the current one. */
+export function formatDate(date: string, now = new Date()) {
+    const day = parseDate(date);
+
+    return day.toLocaleDateString('en-GB', {
         day: 'numeric',
         month: 'short',
-        year: 'numeric',
+        year: day.getUTCFullYear() === now.getFullYear() ? undefined : 'numeric',
         timeZone: 'UTC',
     });
 }
@@ -89,8 +92,8 @@ function tabFor(daysAway: number | null): TaskTab {
     return daysAway < SOON_DAYS ? 'soon' : 'later';
 }
 
-function groupLabel(date: string, daysAway: number) {
-    return daysAway < 0 ? 'Overdue' : `${dayName(date, daysAway)}, ${formatDate(date)}`;
+function groupLabel(date: string, daysAway: number, now: Date) {
+    return daysAway < 0 ? 'Overdue' : `${dayName(date, daysAway)}, ${formatDate(date, now)}`;
 }
 
 function dayName(date: string, daysAway: number) {

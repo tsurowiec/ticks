@@ -1,5 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
-import { useState } from 'react';
+import { useId, useState, type PointerEvent } from 'react';
 
 import AppLayout from '../layouts/AppLayout';
 import { completedToday, daysUntil, formatDate, groupTasks, intervalsSinceBase, type TaskTab } from '../taskGroups';
@@ -7,6 +7,9 @@ import type { Task } from '../types/task';
 
 const actionClasses =
     'flex size-11 cursor-pointer items-center justify-center rounded-full text-[#706f6c] hover:bg-[#1b1b18]/5 dark:text-[#A1A09A] dark:hover:bg-white/5';
+
+const detailIconClasses =
+    '-mx-1.25 -my-2 flex h-9 w-6 items-center justify-center rounded-full hover:text-[#1b1b18] dark:hover:text-white';
 
 const tabs: { id: TaskTab; label: string; icon: string; empty: string }[] = [
     {
@@ -53,7 +56,7 @@ export default function Home({ tasks, recentlyCompleted }: { tasks: Task[]; rece
             <div
                 role="group"
                 aria-label="Show tasks due"
-                className="mb-6 grid grid-cols-2 rounded-lg bg-[#1b1b18]/5 p-1 min-[480px]:flex dark:bg-white/10"
+                className="mb-6 flex rounded-lg bg-[#1b1b18]/5 p-1 dark:bg-white/10"
             >
                 {tabs.map(({ id, label, icon }) => (
                     <button
@@ -61,10 +64,10 @@ export default function Home({ tasks, recentlyCompleted }: { tasks: Task[]; rece
                         type="button"
                         aria-pressed={id === activeTab}
                         onClick={() => selectTab(id)}
-                        className="flex min-h-11 flex-auto cursor-pointer items-center justify-center gap-1 sm:gap-2 rounded-md text-sm font-medium text-[#706f6c] aria-pressed:bg-white aria-pressed:text-[#1b1b18] aria-pressed:shadow-sm dark:text-[#A1A09A] dark:aria-pressed:bg-[#3E3E3A] dark:aria-pressed:text-[#EDEDEC]"
+                        className="relative flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-1.5 min-[480px]:flex-auto sm:gap-2 rounded-md text-sm font-medium text-[#706f6c] aria-pressed:bg-white aria-pressed:text-[#1b1b18] aria-pressed:shadow-sm dark:text-[#A1A09A] dark:aria-pressed:bg-[#3E3E3A] dark:aria-pressed:text-[#EDEDEC]"
                     >
-                        <Icon path={icon} className="size-4 shrink-0" />
-                        {label}
+                        <Icon path={icon} className="size-5 shrink-0 min-[480px]:size-4" />
+                        <span className="sr-only min-[480px]:not-sr-only">{label}</span>
                         <span className="min-w-5 rounded-full bg-[#1b1b18]/10 px-1.5 text-xs leading-5 tabular-nums dark:bg-white/15">
                             {groupsByTab[id].reduce((count, group) => count + group.tasks.length, 0)}
                         </span>
@@ -114,41 +117,51 @@ export default function Home({ tasks, recentlyCompleted }: { tasks: Task[]; rece
 function TaskItem({ task, isOverdue }: { task: Task; isOverdue: boolean }) {
     return (
         <li
-            className={`flex items-start gap-2 rounded-lg border bg-white px-2 py-4 dark:bg-[#161615] ${
+            className={`group relative rounded-lg border bg-white dark:bg-[#161615] ${
                 isOverdue
                     ? 'border-red-500/30 shadow-[0_0_12px] shadow-red-500/20 dark:border-red-400/30 dark:shadow-red-400/20'
                     : 'border-[#e3e3e0] dark:border-[#3E3E3A]'
             }`}
         >
-            {task.kind === 'countdown' && task.due_date ? (
-                <DaysLeft date={task.due_date} />
-            ) : (
-                <Link
-                    href={`/tasks/${task.id}/completion`}
-                    method="post"
-                    as="button"
-                    aria-label={`Complete ${task.title}`}
-                    className={`-my-2 shrink-0 ${actionClasses}`}
-                >
-                    <span className="size-6 rounded-full border-2 border-current" />
-                </Link>
-            )}
+            {/* On touch this row scrolls sideways, so swiping left uncovers the Delete button... */}
+            <div className="flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain rounded-[inherit] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                <div className="flex w-full shrink-0 snap-start items-center gap-2 px-2 py-2.5">
+                    {task.kind === 'countdown' && task.due_date ? (
+                        <DaysLeft date={task.due_date} />
+                    ) : (
+                        <Link
+                            href={`/tasks/${task.id}/completion`}
+                            method="post"
+                            as="button"
+                            aria-label={`Complete ${task.title}`}
+                            className={`-my-2 shrink-0 ${actionClasses}`}
+                        >
+                            <span className="size-6 rounded-full border-2 border-current" />
+                        </Link>
+                    )}
 
-            <TaskDetails task={task} showsDueDate={isOverdue} />
+                    <TaskDetails task={task} showsDueDate={isOverdue} isEditable />
 
-            <div className="-my-2 flex shrink-0">
-                <Link href={`/tasks/${task.id}/edit`} aria-label={`Edit ${task.title}`} className={actionClasses}>
-                    <Icon className="size-5" path="M4 20h4L19 9l-4-4L4 16v4ZM13 7l4 4" />
-                </Link>
+                    <Link
+                        href={`/tasks/${task.id}`}
+                        method="delete"
+                        as="button"
+                        onBefore={() => window.confirm(`Delete "${task.title}"?`)}
+                        aria-label={`Delete ${task.title}`}
+                        className={`-my-2 shrink-0 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:hidden ${actionClasses}`}
+                    >
+                        <Icon className="size-5" path="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5" />
+                    </Link>
+                </div>
+
                 <Link
                     href={`/tasks/${task.id}`}
                     method="delete"
                     as="button"
-                    onBefore={() => window.confirm(`Delete "${task.title}"?`)}
                     aria-label={`Delete ${task.title}`}
-                    className={actionClasses}
+                    className="hidden w-24 shrink-0 cursor-pointer snap-end items-center justify-center bg-red-600 text-sm font-medium text-white pointer-coarse:flex"
                 >
-                    <Icon className="size-5" path="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5" />
+                    Delete
                 </Link>
             </div>
         </li>
@@ -164,15 +177,17 @@ function DaysLeft({ date }: { date: string }) {
 
     return (
         <p className="min-w-11 shrink-0 text-center">
-            <span className="block text-xl leading-6 font-semibold tabular-nums">{days}</span>{' '}
-            <span className="block text-xs text-[#706f6c] dark:text-[#A1A09A]">{days === 1 ? 'day' : 'days'}</span>
+            <span className="block text-lg leading-5 font-semibold tabular-nums">{days}</span>{' '}
+            <span className="block text-xs leading-4 text-[#706f6c] dark:text-[#A1A09A]">
+                {days === 1 ? 'day' : 'days'}
+            </span>
         </p>
     );
 }
 
 function CompletedTaskItem({ task }: { task: Task }) {
     return (
-        <li className="flex items-start gap-2 rounded-lg border border-[#e3e3e0] bg-white px-2 py-4 opacity-50 grayscale dark:border-[#3E3E3A] dark:bg-[#161615]">
+        <li className="flex items-center gap-2 rounded-lg border border-[#e3e3e0] bg-white px-2 py-2.5 relative opacity-50 grayscale has-[[role=tooltip]]:z-10 has-[[role=tooltip]]:opacity-100 dark:border-[#3E3E3A] dark:bg-[#161615]">
             <Link
                 href={`/tasks/${task.id}/completion`}
                 method="delete"
@@ -188,39 +203,112 @@ function CompletedTaskItem({ task }: { task: Task }) {
     );
 }
 
-function TaskDetails({ task, showsDueDate }: { task: Task; showsDueDate: boolean }) {
-    const details = [showsDueDate && task.due_date && `Due ${formatDate(task.due_date)}`, repeatSummary(task)].filter(
-        Boolean,
-    );
+function TaskDetails({
+    task,
+    showsDueDate,
+    isEditable = false,
+}: {
+    task: Task;
+    showsDueDate: boolean;
+    isEditable?: boolean;
+}) {
+    const dueDate = showsDueDate && task.due_date ? [formatDate(task.due_date)] : [];
+    const details = [...dueDate, ...repeatDetails(task)];
     const intervals = intervalsSinceBase(task);
 
     return (
-        <div className="flex min-w-0 flex-1 flex-col gap-1 wrap-anywhere">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2.5 wrap-anywhere">
             <h3 className="font-medium">
-                {task.title}
+                {isEditable ? (
+                    <Link
+                        href={`/tasks/${task.id}/edit`}
+                        aria-label={`Edit ${task.title}`}
+                        className="-my-2 inline-block py-2 hover:text-blue-600 dark:hover:text-blue-400"
+                    >
+                        {task.title}
+                    </Link>
+                ) : (
+                    task.title
+                )}
                 {intervals !== null && (
-                    <span className="ml-2 inline-block rounded-full bg-[#1b1b18]/10 px-2 text-sm leading-6 tabular-nums dark:bg-white/15">
+                    <span className="ml-2.5 inline-block rounded-full bg-[#1b1b18]/10 px-1.5 text-xs leading-5 tabular-nums dark:bg-white/15">
                         {intervals}
                     </span>
                 )}
             </h3>
 
-            {details.length > 0 && <p className="text-sm text-[#706f6c] dark:text-[#A1A09A]">{details.join(' · ')}</p>}
+            {(details.length > 0 || task.link || task.description) && (
+                <div className="flex min-h-5 flex-wrap items-center gap-x-2.5 text-xs text-[#706f6c] dark:text-[#A1A09A]">
+                    {details.map((detail) => (
+                        <span key={detail}>{detail}</span>
+                    ))}
 
-            {task.description && <p className="text-sm whitespace-pre-line">{task.description}</p>}
+                    {task.link && (
+                        <a
+                            href={task.link}
+                            target="_blank"
+                            rel="noreferrer"
+                            title={task.link}
+                            aria-label={`Open link for ${task.title}`}
+                            className={detailIconClasses}
+                        >
+                            <Icon className="size-3.5" path="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6" />
+                        </a>
+                    )}
 
-            {task.link && (
-                <a
-                    href={task.link}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="truncate py-1 text-sm underline underline-offset-4"
-                >
-                    {task.link.replace(/^https?:\/\//i, '')}
-                </a>
+                    {task.description && <Description title={task.title} text={task.description} />}
+                </div>
             )}
         </div>
     );
+}
+
+function Description({ title, text }: { title: string; text: string }) {
+    const [isOpen, setIsOpen] = useState(false);
+    const id = useId();
+
+    // Touch has no hover, so a tap toggles the description instead...
+    function hover(event: PointerEvent, open: boolean) {
+        if (event.pointerType === 'mouse') {
+            setIsOpen(open);
+        }
+    }
+
+    return (
+        <span onPointerEnter={(event) => hover(event, true)} onPointerLeave={(event) => hover(event, false)}>
+            <button
+                type="button"
+                tabIndex={0}
+                aria-label={`Description of ${title}`}
+                aria-expanded={isOpen}
+                aria-describedby={isOpen ? id : undefined}
+                onClick={() => setIsOpen(!isOpen)}
+                onBlur={() => setIsOpen(false)}
+                onKeyDown={(event) => event.key === 'Escape' && setIsOpen(false)}
+                className={`cursor-pointer ${detailIconClasses}`}
+            >
+                <Icon className="size-3.5" path="M5 6h14M5 12h14M5 18h8" />
+            </button>
+            {isOpen && (
+                <span
+                    id={id}
+                    role="tooltip"
+                    ref={keepInsideTile}
+                    className="absolute z-10 max-h-60 w-max max-w-[calc(100%-1rem)] overflow-y-auto rounded-lg bg-[#1b1b18] px-3 py-2 text-sm whitespace-pre-line text-white shadow-lg dark:bg-[#EDEDEC] dark:text-[#1b1b18]"
+                >
+                    {text}
+                </span>
+            )}
+        </span>
+    );
+}
+
+/** Opens at the icon, moved left when it would stick out of the tile. */
+function keepInsideTile(tooltip: HTMLElement | null) {
+    if (tooltip?.offsetParent) {
+        const furthestLeft = tooltip.offsetParent.clientWidth - tooltip.offsetWidth - 8;
+        tooltip.style.left = `${Math.min(tooltip.offsetLeft, furthestLeft)}px`;
+    }
 }
 
 function Icon({ path, className }: { path: string; className: string }) {
@@ -240,16 +328,16 @@ function Icon({ path, className }: { path: string; className: string }) {
     );
 }
 
-function repeatSummary({ kind, repeat_every: every, repeat_unit: unit, occurrence, count }: Task) {
+function repeatDetails({ kind, repeat_every: every, repeat_unit: unit, occurrence, count }: Task) {
     if (!every || !unit) {
-        return null;
+        return [];
     }
 
     const interval = every === 1 ? `Every ${unit.slice(0, -1)}` : `Every ${every} ${unit}`;
 
     if (kind === 'countdown' && count === null) {
-        return interval;
+        return [interval];
     }
 
-    return `${interval} · ${occurrence}/${count ?? '∞'}`;
+    return [interval, `${occurrence}/${count ?? '∞'}`];
 }
