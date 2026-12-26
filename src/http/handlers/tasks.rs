@@ -116,5 +116,5 @@ pub async fn destroy(user: Authenticated<User>, task: Task) -> laravel::Result<R
 
     inertia::flash("toast", format!("{label} deleted."))?;
 
-    Ok(redirect!(home::show))
+    Ok(Redirect::back())
 }

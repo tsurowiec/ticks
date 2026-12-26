@@ -8,6 +8,7 @@ Ticks is a personal task app with one-off tasks, repeating tasks and countdowns.
 - Completing a repeating task creates its next occurrence as a new row linked by `previous_task_id`. Reopening it deletes that row, unless it is already completed.
 - Tasks belong to one user. Policies deny access as not found, so other users' tasks return 404.
 - The server's day is UTC. The user's own "today" comes from the browser: the frontend groups tasks by day in `resources/js/taskGroups.ts`, and date checks on the server allow a day of difference.
+- The search page receives the same tasks as the home page and filters them in the browser as the user types.
 - Magic add (`task_drafts`) sends a note to the `TaskDrafter` agent and flashes the draft to the task form. It never saves a task itself.
 - Saving a task whose title doesn't start with an emoji asks the `EmojiPicker` agent for one during the request. If that fails, the title is saved unchanged. Fake `EmojiPicker` in tests that check a saved title.
 - The theme (system, light or dark) and tile size (regular or compact) are saved in the browser, not on the user. `app.html` applies them as `data-theme` and `data-tiles` before the page renders, and the `dark:` and `compact:` variants in `app.css` follow them.

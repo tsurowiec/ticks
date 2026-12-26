@@ -1,7 +1,6 @@
 use laravel::inertia;
 use laravel::prelude::*;
 
-use crate::http::handlers::home;
 use crate::models::{Task, TaskPolicy, User};
 
 pub async fn store(user: Authenticated<User>, task: Task) -> laravel::Result<Redirect> {
@@ -21,7 +20,7 @@ pub async fn store(user: Authenticated<User>, task: Task) -> laravel::Result<Red
 
     inertia::flash("toast", toast)?;
 
-    Ok(redirect!(home::show))
+    Ok(Redirect::back())
 }
 
 pub async fn destroy(user: Authenticated<User>, task: Task) -> laravel::Result<Redirect> {
@@ -37,5 +36,5 @@ pub async fn destroy(user: Authenticated<User>, task: Task) -> laravel::Result<R
 
     inertia::flash("toast", toast)?;
 
-    Ok(redirect!(home::show))
+    Ok(Redirect::back())
 }

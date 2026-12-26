@@ -33,6 +33,14 @@ export default function AppLayout({ children }: { children?: ReactNode }) {
 
                     <div className="flex shrink-0 items-center gap-2">
                         <Link
+                            href="/search"
+                            aria-label="Search"
+                            className="flex size-11 cursor-pointer items-center justify-center rounded-full bg-white/50 hover:bg-white/80 dark:bg-white/10 dark:hover:bg-white/20"
+                        >
+                            <SearchIcon />
+                        </Link>
+
+                        <Link
                             href="/task-drafts/create"
                             aria-label="Magic add"
                             className="flex size-11 cursor-pointer items-center justify-center rounded-full bg-white/50 hover:bg-white/80 dark:bg-white/10 dark:hover:bg-white/20"
@@ -131,6 +139,22 @@ function Logo() {
                 strokeLinecap="round"
                 strokeLinejoin="round"
             />
+        </svg>
+    );
+}
+
+function SearchIcon() {
+    return (
+        <svg
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+            className="size-6"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+        >
+            <path d="M18 11a7 7 0 1 1-14 0 7 7 0 0 1 14 0ZM16 16l4.5 4.5" />
         </svg>
     );
 }

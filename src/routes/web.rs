@@ -3,7 +3,8 @@ use laravel::head::Head;
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    completed_tasks, home, passwords, push_subscriptions, sessions, settings, task_drafts, tasks, test_reminders,
+    completed_tasks, home, passwords, push_subscriptions, search, sessions, settings, task_drafts, tasks,
+    test_reminders,
 };
 
 pub fn routes(route: &mut Router) {
@@ -16,6 +17,9 @@ pub fn routes(route: &mut Router) {
 
     route.middleware(Authenticate).group(|route| {
         route.get("/", home::show);
+        route
+            .get("/search", search::show)
+            .with_head(Head::new().title("Search"));
         route
             .get("/task-drafts/create", task_drafts::create)
             .with_head(Head::new().title("Magic add"));

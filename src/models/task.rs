@@ -3,7 +3,7 @@ use laravel::auth::{Access, policy};
 use laravel::db;
 use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model, update};
 use laravel::prelude::*;
-use laravel::time::{Span, Timestamp, civil::Date, today};
+use laravel::time::{Dates, Span, Timestamp, civil::Date, today};
 use serde::{Deserialize, Serialize};
 
 use crate::models::User;
@@ -40,6 +40,30 @@ pub struct Task {
 }
 
 impl Task {
+    /// The user's open tasks and countdowns, with the soonest due first.
+    pub async fn open_for(user: &User) -> laravel::Result<Vec<Task>> {
+        Task::query()
+            .filter(Task::user_id.eq(user.id) & Task::completed_at.is_null())
+            .order_by(Task::due_date)
+            .order_by(Task::id)
+            .get()
+            .await
+    }
+
+    /// The tasks completed in the last 25 hours, which the pages narrow to today in the user's own timezone.
+    pub async fn recently_completed_for(user: &User) -> laravel::Result<Vec<Task>> {
+        Task::query()
+            .filter(
+                Task::user_id.eq(user.id)
+                    & Task::kind.eq(TaskKind::Task)
+                    & Task::completed_at.ge(laravel::now().minus(25.hours())),
+            )
+            .order_by(Task::completed_at.desc())
+            .order_by(Task::id.desc())
+            .get()
+            .await
+    }
+
     /// Complete the task and create its next occurrence, if any are left.
     pub async fn complete(&self) -> laravel::Result<Option<Task>> {
         db::transaction(async |_| {
