@@ -68,7 +68,6 @@ async fn tasks_and_countdowns_are_announced_on_schedule(app: Application) -> lar
         ("2027-01-13T19:00:00Z", vec!["Countdown: In 7 days"]),
         ("2027-01-13T19:05:00Z", vec![]),
         ("2027-01-19T07:00:00Z", vec![]),
-        ("2027-01-19T10:00:00Z", vec!["Task: Tomorrow", "Countdown: Tomorrow"]),
         ("2027-01-19T19:00:00Z", vec!["Task: Tomorrow", "Countdown: Tomorrow"]),
         ("2027-01-20T06:59:00Z", vec![]),
         ("2027-01-20T07:00:00Z", vec!["Task: Today", "Countdown: Today"]),

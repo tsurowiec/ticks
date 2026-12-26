@@ -4,14 +4,14 @@ Ticks is a personal task app with one-off tasks, repeating tasks and countdowns.
 
 ## Domain
 
-- A `Task` has a `kind`: `task` or `countdown`. Countdowns need a due date and can't be completed by the user; the hourly `countdowns:advance` command closes passed ones.
+- A `Task` has a `kind`: `task` or `countdown`. Countdowns need a due date and can't be completed by the user; the scheduled `countdowns:advance` command closes passed ones.
 - Completing a repeating task creates its next occurrence as a new row linked by `previous_task_id`. Reopening it deletes that row, unless it is already completed.
 - Tasks belong to one user. Policies deny access as not found, so other users' tasks return 404.
 - The server's day is UTC. The user's own "today" comes from the browser: the frontend groups tasks by day in `resources/js/taskGroups.ts`, and date checks on the server allow a day of difference.
 - Magic add (`task_drafts`) sends a note to the `TaskDrafter` agent and flashes the draft to the task form. It never saves a task itself.
 - Saving a task whose title doesn't start with an emoji asks the `EmojiPicker` agent for one during the request. If that fails, the title is saved unchanged. Fake `EmojiPicker` in tests that check a saved title.
 - The theme (system, light or dark) and tile size (regular or compact) are saved in the browser, not on the user. `app.html` applies them as `data-theme` and `data-tiles` before the page renders, and the `dark:` and `compact:` variants in `app.css` follow them.
-- Reminders are push notifications. `reminders:send` runs every five minutes and queues a `TaskReminder` for each `PushSubscription` (one per browser) whose local 08:00 or 20:00 has passed since its `reminded_at`. The `WebPush` channel encrypts and sends it, and `public/sw.js` shows it.
+- Reminders are push notifications. `reminders:send` runs only at the UTC hours that match Poland's reminder times (`REMINDER_HOURS`, few so that the server can sleep) and queues a `TaskReminder` for each `PushSubscription` (one per browser) whose local 08:00 or 20:00 has passed since its `reminded_at`. The `WebPush` channel encrypts and sends it, and `public/sw.js` shows it.
 - There is no registration page. Create users with `laravel user:create`.
 
 ## Project Layout

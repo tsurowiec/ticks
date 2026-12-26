@@ -49,11 +49,22 @@ export async function disablePush(): Promise<PushStatus> {
     const subscription = await currentSubscription();
 
     if (subscription) {
-        await request('delete', { endpoint: subscription.endpoint });
+        await request('delete', '/push-subscriptions', { endpoint: subscription.endpoint });
         await subscription.unsubscribe();
     }
 
     return 'off';
+}
+
+/** Asks the server to send this browser a notification in two minutes. */
+export async function sendTestReminder() {
+    const subscription = await currentSubscription();
+
+    if (!subscription) {
+        throw new Error('This browser is not subscribed.');
+    }
+
+    await request('post', '/test-reminders', { endpoint: subscription.endpoint });
 }
 
 /** Stops notifications without telling the server, which finds out the next time it sends one. */
@@ -91,7 +102,7 @@ async function currentSubscription() {
 async function save(subscription: PushSubscription) {
     const { endpoint, keys } = subscription.toJSON();
 
-    await request('post', {
+    await request('post', '/push-subscriptions', {
         endpoint,
         p256dh: keys?.p256dh,
         auth: keys?.auth,
@@ -99,8 +110,6 @@ async function save(subscription: PushSubscription) {
     });
 }
 
-function request(method: 'post' | 'delete', data: Record<string, unknown>) {
-    return http
-        .getClient()
-        .request({ method, url: '/push-subscriptions', data, headers: { Accept: 'application/json' } });
+function request(method: 'post' | 'delete', url: string, data: Record<string, unknown>) {
+    return http.getClient().request({ method, url, data, headers: { Accept: 'application/json' } });
 }

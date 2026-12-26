@@ -3,7 +3,7 @@ use laravel::head::Head;
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    completed_tasks, home, passwords, push_subscriptions, sessions, settings, task_drafts, tasks,
+    completed_tasks, home, passwords, push_subscriptions, sessions, settings, task_drafts, tasks, test_reminders,
 };
 
 pub fn routes(route: &mut Router) {
@@ -37,6 +37,7 @@ pub fn routes(route: &mut Router) {
         route.put("/password", passwords::update);
         route.post("/push-subscriptions", push_subscriptions::store);
         route.delete("/push-subscriptions", push_subscriptions::destroy);
+        route.post("/test-reminders", test_reminders::store);
         route.post("/logout", sessions::destroy);
     });
 

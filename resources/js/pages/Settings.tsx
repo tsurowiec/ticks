@@ -5,7 +5,7 @@ import { currentAppearance, currentTiles, setAppearance, setTiles, type Appearan
 import Field from '../components/Field';
 import SegmentedControl from '../components/SegmentedControl';
 import AppLayout from '../layouts/AppLayout';
-import { disablePush, enablePush, pushStatus, type PushStatus } from '../push';
+import { disablePush, enablePush, pushStatus, sendTestReminder, type PushStatus } from '../push';
 
 const appearances: { value: Appearance; label: string }[] = [
     { value: 'system', label: 'System' },
@@ -20,6 +20,9 @@ const tileSizes: { value: Tiles; label: string }[] = [
 
 const buttonClasses =
     'min-h-11 cursor-pointer rounded-sm bg-[#1b1b18] px-5 py-2 text-sm font-medium text-white hover:bg-black disabled:opacity-50 dark:bg-[#eeeeec] dark:text-[#1C1C1A] dark:hover:bg-white';
+
+const secondaryButtonClasses =
+    'min-h-11 cursor-pointer rounded-sm border border-[#e3e3e0] px-5 py-2 text-sm font-medium hover:border-[#1915014a] disabled:opacity-50 dark:border-[#3E3E3A] dark:hover:border-[#62605b]';
 
 const hintClasses = 'text-sm text-[#706f6c] dark:text-[#A1A09A]';
 
@@ -151,6 +154,7 @@ function NotificationSwitch({ vapidPublicKey }: { vapidPublicKey: string | null 
     const [status, setStatus] = useState<PushStatus>('loading');
     const [isSaving, setIsSaving] = useState(false);
     const [hasFailed, setHasFailed] = useState(false);
+    const [testArrival, setTestArrival] = useState<string | null>(null);
 
     useEffect(() => {
         pushStatus()
@@ -179,12 +183,13 @@ function NotificationSwitch({ vapidPublicKey }: { vapidPublicKey: string | null 
         );
     }
 
-    async function toggle(publicKey: string) {
+    async function run(action: () => Promise<void>) {
         setIsSaving(true);
         setHasFailed(false);
+        setTestArrival(null);
 
         try {
-            setStatus(await (status === 'on' ? disablePush() : enablePush(publicKey)));
+            await action();
         } catch (error) {
             console.error(error);
             setHasFailed(true);
@@ -192,6 +197,16 @@ function NotificationSwitch({ vapidPublicKey }: { vapidPublicKey: string | null 
             setIsSaving(false);
         }
     }
+
+    const toggle = (publicKey: string) =>
+        run(async () => setStatus(await (status === 'on' ? disablePush() : enablePush(publicKey))));
+
+    const sendTest = () =>
+        run(async () => {
+            await sendTestReminder();
+            const arrival = new Date(Date.now() + 2 * 60 * 1000);
+            setTestArrival(arrival.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+        });
 
     return (
         <div className="flex flex-col gap-4">
@@ -208,6 +223,21 @@ function NotificationSwitch({ vapidPublicKey }: { vapidPublicKey: string | null 
             >
                 {status === 'on' ? 'Turn off on this device' : 'Turn on on this device'}
             </button>
+
+            {status === 'on' && (
+                <button
+                    type="button"
+                    disabled={isSaving}
+                    onClick={() => void sendTest()}
+                    className={secondaryButtonClasses}
+                >
+                    Send a test in 2 minutes
+                </button>
+            )}
+
+            <p role="status" className={`${hintClasses} empty:hidden`}>
+                {testArrival && `A test notification will arrive around ${testArrival}. You can close Ticks now.`}
+            </p>
 
             {hasFailed && (
                 <p role="alert" className="text-sm text-red-600 dark:text-red-400">

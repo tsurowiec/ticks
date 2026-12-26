@@ -9,8 +9,6 @@ use crate::models::{PushSubscription, Task, TaskKind};
 use crate::notifications::TaskReminder;
 
 const MORNING: i8 = 8;
-// TODO: Remove this extra reminder when testing is done...
-const TESTING: i8 = 11;
 const EVENING: i8 = 20;
 
 /// Send the 08:00 and 20:00 reminders that are due in each subscribed browser's timezone.
@@ -76,7 +74,7 @@ async fn remind(subscription: &PushSubscription) -> laravel::Result<usize> {
 /// The last reminder time that has passed today. Going back only to midnight means that a scheduler
 /// that was down catches up, without calling yesterday's "tomorrow" by the wrong name.
 fn latest_reminder(now: &ZonedDateTime, timezone: &str) -> laravel::Result<Option<(i8, Timestamp)>> {
-    for hour in [EVENING, TESTING, MORNING] {
+    for hour in [EVENING, MORNING] {
         let due_at = now.date().at(hour, 0, 0, 0).in_tz(timezone)?.timestamp();
 
         if due_at <= now.timestamp() {
@@ -90,7 +88,6 @@ fn latest_reminder(now: &ZonedDateTime, timezone: &str) -> laravel::Result<Optio
 async fn tasks_to_remind(user_id: u64, hour: i8, today: Date) -> laravel::Result<Vec<(Task, i32)>> {
     let days: &[i32] = match hour {
         EVENING => &[0, 1, 7],
-        TESTING => &[1],
         _ => &[0],
     };
     let mut reminders = Vec::new();

@@ -6,3 +6,4 @@ pub mod sessions;
 pub mod settings;
 pub mod task_drafts;
 pub mod tasks;
+pub mod test_reminders;
