@@ -196,8 +196,8 @@ function NotificationSwitch({ vapidPublicKey }: { vapidPublicKey: string | null 
     return (
         <div className="flex flex-col gap-4">
             <p className={hintClasses}>
-                Open tasks are announced the day before at 20:00, and on the day at 08:00 and 20:00. Countdowns are also
-                announced a week before at 20:00.
+                Open tasks are announced the day before at 20:00, and on the day at 08:00 and 20:00. Countdowns are
+                announced a week before and the day before at 20:00, and on the day at 08:00.
             </p>
 
             <button

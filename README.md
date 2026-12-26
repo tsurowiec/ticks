@@ -12,7 +12,7 @@ A personal task app for one-off tasks, repeating tasks and countdowns, built wit
 - **Magic add** turns a short note in English or Polish into a task draft, using Claude. You check the draft before it is saved.
 - **Emojis**: when a title doesn't start with an emoji, Claude picks one as you save. If that fails, the title is saved as it is.
 - **Tabs** for what is due soon (overdue and the next 9 days), later and someday, plus all countdowns.
-- **Reminders** as push notifications for open tasks: the day before at 20:00, and on the day at 08:00 and 20:00, in each device's timezone. Countdowns also get one a week before at 20:00. Turn them on in Settings, on each device.
+- **Reminders** as push notifications for open tasks: the day before at 20:00, and on the day at 08:00 and 20:00, in each device's timezone. Countdowns also get one a week before at 20:00, but none on the evening of the day itself. Turn them on in Settings, on each device, and mute single tasks in the task form.
 - **Settings** to change your password and to choose a light, dark or system theme and regular or compact tiles for each device.
 
 ## Requirements

@@ -12,6 +12,7 @@ export interface Task {
     /** How many times the task repeats in total, or null to repeat forever. */
     count: number | null;
     occurrence: number;
+    is_muted: boolean;
     completed_at: string | null;
 }
 

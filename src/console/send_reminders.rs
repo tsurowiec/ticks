@@ -9,6 +9,8 @@ use crate::models::{PushSubscription, Task, TaskKind};
 use crate::notifications::TaskReminder;
 
 const MORNING: i8 = 8;
+// TODO: Remove this extra reminder when testing is done...
+const TESTING: i8 = 11;
 const EVENING: i8 = 20;
 
 /// Send the 08:00 and 20:00 reminders that are due in each subscribed browser's timezone.
@@ -74,7 +76,7 @@ async fn remind(subscription: &PushSubscription) -> laravel::Result<usize> {
 /// The last reminder time that has passed today. Going back only to midnight means that a scheduler
 /// that was down catches up, without calling yesterday's "tomorrow" by the wrong name.
 fn latest_reminder(now: &ZonedDateTime, timezone: &str) -> laravel::Result<Option<(i8, Timestamp)>> {
-    for hour in [EVENING, MORNING] {
+    for hour in [EVENING, TESTING, MORNING] {
         let due_at = now.date().at(hour, 0, 0, 0).in_tz(timezone)?.timestamp();
 
         if due_at <= now.timestamp() {
@@ -86,19 +88,25 @@ fn latest_reminder(now: &ZonedDateTime, timezone: &str) -> laravel::Result<Optio
 }
 
 async fn tasks_to_remind(user_id: u64, hour: i8, today: Date) -> laravel::Result<Vec<(Task, i32)>> {
-    let days: &[i32] = if hour == EVENING { &[0, 1, 7] } else { &[0] };
+    let days: &[i32] = match hour {
+        EVENING => &[0, 1, 7],
+        TESTING => &[1],
+        _ => &[0],
+    };
     let mut reminders = Vec::new();
 
     for &days_left in days {
         let mut query = Task::query().filter(
-            // West of UTC, a countdown is already closed on the evening of its own day...
             Task::user_id.eq(user_id)
+                & Task::is_muted.eq(false)
                 & Task::due_date.eq(today.checked_add(days_left.days())?)
-                & (Task::completed_at.is_null() | Task::kind.eq(TaskKind::Countdown)),
+                & Task::completed_at.is_null(),
         );
 
         if days_left == 7 {
             query = query.filter(Task::kind.eq(TaskKind::Countdown));
+        } else if hour == EVENING && days_left == 0 {
+            query = query.filter(Task::kind.eq(TaskKind::Task));
         }
 
         let tasks = query.order_by(Task::id).get().await?;

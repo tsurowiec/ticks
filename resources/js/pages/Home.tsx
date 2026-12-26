@@ -241,7 +241,7 @@ function TaskDetails({
                 )}
             </h3>
 
-            {(dueDate || interval || task.link || task.description) && (
+            {(dueDate || interval || task.link || task.description || task.is_muted) && (
                 <div className="flex min-h-5 flex-wrap items-center gap-x-2.5 text-xs text-[#706f6c] dark:text-[#A1A09A]">
                     {dueDate && <span>{dueDate}</span>}
 
@@ -273,6 +273,14 @@ function TaskDetails({
                             label={`Description of ${task.title}`}
                             icon="M5 6h14M5 12h14M5 18h8"
                             text={task.description}
+                        />
+                    )}
+
+                    {task.is_muted && (
+                        <DetailTooltip
+                            label={`Notifications of ${task.title}`}
+                            icon="M10.3 21a2 2 0 0 0 3.4 0M17 17H4c1.5-1.5 2-3.5 2-9M8.7 3A6 6 0 0 1 18 8c0 2.7.5 4.6 1.2 6M3 3l18 18"
+                            text="Notifications muted"
                         />
                     )}
                 </div>

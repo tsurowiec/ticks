@@ -44,6 +44,8 @@ pub struct TaskForm {
         min_value(1)
     )]
     count: Option<i32>,
+    #[serde(default)]
+    is_muted: bool,
 }
 
 impl TaskForm {

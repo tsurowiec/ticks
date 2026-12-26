@@ -4,6 +4,7 @@ use app::models::{RepeatFrom, RepeatUnit, Task, TaskKind, User};
 use laravel::ai::{Agent, Reply};
 use laravel::model::create;
 use laravel::testing::prelude::*;
+use serde_json::json;
 
 #[laravel::test]
 async fn guests_cannot_add_tasks(app: Application) {
@@ -463,6 +464,41 @@ async fn tasks_are_saved_without_an_emoji_when_none_can_be_picked(app: Applicati
 
         assert_eq!(Task::find_or_fail(task.id).await?.title, title);
     }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn tasks_can_be_muted_and_stay_muted_when_they_repeat(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let task = create!(Task::factory() {
+        user: &user,
+        title: "🪴 Water the plants",
+        repeat_every: 1,
+        repeat_unit: RepeatUnit::Weeks,
+        repeat_from: RepeatFrom::CompletedDate,
+    })
+    .await?;
+
+    for is_muted in [true, false, true] {
+        app.put(format!("/tasks/{}", task.id))
+            .acting_as(&user)
+            .json(json!({
+                "title": task.title,
+                "repeat_every": 1,
+                "repeat_unit": "weeks",
+                "repeat_from": "completed_date",
+                "is_muted": is_muted,
+            }))
+            .await
+            .assert_redirect_to_route(home::show, ());
+
+        assert_eq!(Task::find_or_fail(task.id).await?.is_muted, is_muted);
+    }
+
+    let next = Task::find_or_fail(task.id).await?.complete().await?;
+
+    assert!(next.is_some_and(|next| next.is_muted));
 
     Ok(())
 }

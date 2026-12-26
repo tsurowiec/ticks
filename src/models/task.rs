@@ -27,6 +27,9 @@ pub struct Task {
     pub count: Option<i32>,
     #[default]
     pub occurrence: i32,
+    /// Whether the task is left out of reminders.
+    #[default]
+    pub is_muted: bool,
     pub completed_at: Option<Timestamp>,
     pub previous_task_id: Option<u64>,
     pub created_at: Timestamp,

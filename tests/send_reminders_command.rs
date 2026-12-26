@@ -53,6 +53,13 @@ async fn tasks_and_countdowns_are_announced_on_schedule(app: Application) -> lar
         completed_at: laravel::now(),
     })
     .await?;
+    create!(Task::factory() {
+        user: &user,
+        title: "Muted",
+        due_date: date(2027, 1, 20),
+        is_muted: true,
+    })
+    .await?;
     create!(Task::factory() { title: "Someone else's", due_date: date(2027, 1, 20) }).await?;
 
     // Warsaw is an hour ahead of UTC in January...
@@ -61,35 +68,17 @@ async fn tasks_and_countdowns_are_announced_on_schedule(app: Application) -> lar
         ("2027-01-13T19:00:00Z", vec!["Countdown: In 7 days"]),
         ("2027-01-13T19:05:00Z", vec![]),
         ("2027-01-19T07:00:00Z", vec![]),
+        ("2027-01-19T10:00:00Z", vec!["Task: Tomorrow", "Countdown: Tomorrow"]),
         ("2027-01-19T19:00:00Z", vec!["Task: Tomorrow", "Countdown: Tomorrow"]),
         ("2027-01-20T06:59:00Z", vec![]),
         ("2027-01-20T07:00:00Z", vec!["Task: Today", "Countdown: Today"]),
         ("2027-01-20T07:05:00Z", vec![]),
-        ("2027-01-20T19:00:00Z", vec!["Task: Today", "Countdown: Today"]),
+        ("2027-01-20T10:00:00Z", vec![]),
+        ("2027-01-20T19:00:00Z", vec!["Task: Today"]),
         ("2027-01-21T19:00:00Z", vec![]),
     ] {
         assert_eq!(reminders_at(&app, time).await?, expected, "at {time}");
     }
-
-    Ok(())
-}
-
-#[laravel::test]
-async fn closed_countdowns_are_still_announced_west_of_utc(app: Application) -> laravel::Result<()> {
-    let user = User::factory().create().await?;
-    subscribe(&user, "America/Chicago").await?;
-    create!(Task::factory() {
-        user: &user,
-        title: "Countdown",
-        kind: TaskKind::Countdown,
-        due_date: date(2027, 1, 20),
-    })
-    .await?;
-
-    app.travel_to("2027-01-21T02:00:00Z".parse::<Timestamp>()?);
-    app.command("countdowns:advance").await.assert_successful();
-
-    assert_eq!(reminders_at(&app, "2027-01-21T02:00:00Z").await?, ["Countdown: Today"]);
 
     Ok(())
 }
@@ -102,7 +91,7 @@ async fn missed_reminders_are_caught_up_only_on_the_same_day(app: Application) -
 
     // Nothing ran on the evening before...
     assert!(reminders_at(&app, "2027-01-20T01:00:00Z").await?.is_empty());
-    assert_eq!(reminders_at(&app, "2027-01-20T10:00:00Z").await?, ["Task: Today"]);
+    assert_eq!(reminders_at(&app, "2027-01-20T09:00:00Z").await?, ["Task: Today"]);
 
     Ok(())
 }

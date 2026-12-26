@@ -27,6 +27,7 @@ export default function TaskForm({ task, draft }: { task?: Task; draft?: TaskDra
         <Form
             action={task ? `/tasks/${task.id}` : '/tasks'}
             method={task ? 'put' : 'post'}
+            transform={(data) => ({ ...data, is_muted: data.is_muted === 'on' })}
             className="flex flex-col gap-4"
         >
             {({ errors, processing }) => (
@@ -163,6 +164,16 @@ export default function TaskForm({ task, draft }: { task?: Task; draft?: TaskDra
                             </Field>
                         </>
                     )}
+
+                    <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-medium">
+                        <input
+                            type="checkbox"
+                            name="is_muted"
+                            defaultChecked={task?.is_muted}
+                            className="size-4 accent-[#1b1b18] dark:accent-[#EDEDEC]"
+                        />
+                        Mute notifications
+                    </label>
 
                     <button
                         type="submit"
